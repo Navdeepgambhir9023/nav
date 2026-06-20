@@ -84,10 +84,11 @@ You MUST create a task for each of these items and complete them in order. On ev
 ### 7. Gate
 24. **`COMPLETE`** → checkpoint: snapshot `state.json` + git ref to `checkpoints/<label>.json`; then move to deployment/closure approvals per profile policy
 24a. **META-REVIEW dispatch** — before flipping the registry status, invoke the memory skill (`.claude/skills/_memory/SKILL.md`, stage S16) inline. Pass `goal_id`, `journal.nav`, `evidence/verification.md`, and the final `state.json`. The memory skill reads mistakes.nav, decides whether to append new entries, distill patterns, or promote recurrences to rules.md. It returns a summary of what was written.
-25. **`INCOMPLETE`** → blocked criterion list returned by `/verify`; create remediation task(s) targeting the unmet criteria; loop back to step 7 of the wave analyzer if remediation is non-trivial, or step 11 if trivial; **then dispatch META-REVIEW** (the gap that produced INCOMPLETE is itself a candidate mistake)
-26. **`UNVERIFIED`** → either generate an evidence-producing task, or route the single unprovable criterion to founder sign-off via the contract's `verification_method: human` path; **then dispatch META-REVIEW** (the freshness/contamination failure is the load-bearing case for memory)
-27. **Budget exhausted (token/loop/retry)** → write `state.blocked{class:BUDGET_EXHAUSTED,reason}`, notify founder with current score + value/effort; never auto-complete (§8.4); dispatch META-REVIEW with a note that budget exhaustion is the cause
-28. **`CANCEL` signal received** → checkpoint; flush partial work + discoveries to `backlog.json`; mark goal `CANCELLED` in registry; META-REVIEW is optional for CANCELLED goals — skip if no evidence was produced
+24b. **KB UPDATE** — after META-REVIEW, before flipping the registry status, run a KB update pass. Read `kb/product.md`, `kb/architecture.md`, `kb/rules.md`, `kb/glossary.md`, `kb/decisions.md`. For the just-closed goal, identify what changed: new modules/components → `architecture.md`; new product capabilities or scope boundaries → `product.md`; new project-level rules observed → `kb/rules.md`; new terminology introduced → `kb/glossary.md`; non-obvious choices made during execution → `kb/decisions.md` (as a new ADR). Append (never overwrite founder content); cite the goal_id as the source. If nothing changed, log `KB_UPDATE_NOOP` to the journal and continue. If founder-curated content is needed (e.g., "what is the product?"), surface the gap as a `KB_GAP` journal event and **halt CLOSE** — the founder must either fill the gap or explicitly defer it via the registry entry.
+25. **`INCOMPLETE`** → blocked criterion list returned by `/verify`; create remediation task(s) targeting the unmet criteria; loop back to step 7 of the wave analyzer if remediation is non-trivial, or step 11 if trivial; **then dispatch META-REVIEW** (the gap that produced INCOMPLETE is itself a candidate mistake); **then KB UPDATE** (note the gap as a `KB_GAP` if it surfaced new product truth the KB didn't have)
+26. **`UNVERIFIED`** → either generate an evidence-producing task, or route the single unprovable criterion to founder sign-off via the contract's `verification_method: human` path; **then dispatch META-REVIEW** (the freshness/contamination failure is the load-bearing case for memory); **then KB UPDATE**
+27. **Budget exhausted (token/loop/retry)** → write `state.blocked{class:BUDGET_EXHAUSTED,reason}`, notify founder with current score + value/effort; never auto-complete (§8.4); dispatch META-REVIEW with a note that budget exhaustion is the cause; KB UPDATE is optional here (only if the partial work produced KB-relevant changes)
+28. **`CANCEL` signal received** → checkpoint; flush partial work + discoveries to `backlog.json`; mark goal `CANCELLED` in registry; META-REVIEW is optional for CANCELLED goals — skip if no evidence was produced; KB UPDATE is also optional — skip for pure CANCELLED with no KB-relevant discoveries
 
 ### 8. Persist State
 29. **Update `state.json`** — stage, active_task, gates, score, budget ledger, blocked, checkpoints
@@ -217,9 +218,12 @@ Everything else advances automatically. The interruption protocol (PAUSE/REDIREC
 | `executor.md` | Each dispatched task | task spec, scope_paths, produces/consumes, contract excerpt |
 | `wave-analyzer.md` | Every wave construction | plan tasks with metadata |
 | META-REVIEW (in `/loop`) | After gate verdict (step 24a) | ACTIVE contract, OUTCOME evidence, four feedback loops |
+| KB UPDATE (in `/loop`) | After META-REVIEW (step 24b) | `kb/*.md` files; goal_id; changes produced this goal |
 
 ## The Bottom Line
 
 **Advance waves. Verify before claiming done. Honor the gate. Never auto-complete.**
 
 A goal without waves is a serial slog. A wave without verification is theater. A verification without the gate is a trust-me. `/loop` is the engine that holds all three together — and stops when the founder says stop, the budget runs out, or the contract is satisfied.
+
+**The KB must be current before CLOSE.** Step 24b runs after META-REVIEW and blocks CLOSE if a `KB_GAP` surfaces founder-curated content the engine cannot fill on its own. The product truth lives in `kb/`; the engine scar tissue lives in `.loop/memory/`. Both layers are required, and both are kept current by `/loop` at goal close.
