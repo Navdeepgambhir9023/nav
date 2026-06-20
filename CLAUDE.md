@@ -8,12 +8,13 @@ the KB section is free-form notes the founder can edit.
 ## Knowledge Base
 
 The `kb/` folder at the repo root holds project self-description.
-Read all five files at the start of any non-trivial task. They are
-the canonical source for product truth, architecture, rules,
-vocabulary, and decisions.
+Read all files at the start of any non-trivial task. They are
+the canonical source for product truth, architecture, principles,
+rules, vocabulary, and decisions.
 
 - `kb/product.md` — what this product is, who it's for, what it does, what it doesn't
 - `kb/architecture.md` — components, data flow, storage, dependencies, design choices
+- `kb/principles.md` — the Ladder (YAGNI → stdlib → native → dep → one-line → minimum) — engineering reflexes
 - `kb/rules.md` — project-level rules (mandatory)
 - `kb/glossary.md` — terminology
 - `kb/decisions.md` — ADRs (architecture decision records)
@@ -32,6 +33,7 @@ product truth):
 
 - `.loop/memory/rules.md` — engine rules (R-001, R-002, ...)
 - `.loop/memory/mistakes.nav` — append-only mistake ledger (one JSON per line)
+- `.loop/memory/debt.nav` — append-only ledger of deliberate shortcuts (ponytail: comments harvested by `/debt`)
 - `.loop/memory/patterns.md` — narrative patterns observed across goals
 - `.loop/memory/index.json` — counts and pointers
 
@@ -51,6 +53,7 @@ This repo is the loop engine itself. Skills live in `skills/`:
 - `meta-review` — engine memory (S16), dispatched inline by `/loop` at goal CLOSE
 - `/kb-init` — initialize or refresh the KB
 - `/kb-re-structure` — reorganize dumped founder notes into the KB
+- `/debt` — harvest `ponytail:` comments from source into `.loop/memory/debt.nav`
 
 ## Conventions
 

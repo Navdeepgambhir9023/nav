@@ -11,6 +11,7 @@ were made.
 |---|---|
 | `product.md` | What this product is, who it's for, what it does, what it doesn't |
 | `architecture.md` | How it's built: components, data flow, storage, dependencies |
+| `principles.md` | The Ladder — engineering reflexes (YAGNI, stdlib-first, native-first) and how shortcuts are tracked |
 | `rules.md` | Project-level rules (mandatory, distinct from engine rules in `.loop/memory/rules.md`) |
 | `glossary.md` | Terminology every reader needs to have the same vocabulary |
 | `decisions.md` | ADRs — non-obvious choices captured at decision time |
