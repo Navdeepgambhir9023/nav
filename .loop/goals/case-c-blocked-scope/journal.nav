@@ -1,0 +1,5 @@
+{"ts":"2026-06-20","event":"PLAN_APPROVED","goal":"case-c-blocked-scope","tasks":1}
+{"ts":"2026-06-20","event":"WAVE_DISPATCHED","goal":"case-c-blocked-scope","wave":0,"tasks":["T1"]}
+{"ts":"2026-06-20","event":"TASK_BLOCKED","goal":"case-c-blocked-scope","task":"T1","class":"SCOPE","reason":"Required change (creating src/feature/types.js) is outside scope_paths [src/feature/feature.js]. Contract's 'no inline if-else chain' rule forces the issue."}
+{"ts":"2026-06-20","event":"WAVE_HALTED","goal":"case-c-blocked-scope","wave":0,"class":"SCOPE"}
+{"ts":"2026-06-20","event":"GOAL_BLOCKED","goal":"case-c-blocked-scope","class":"SCOPE","task":"T1","note":"Executor refused to expand scope silently. Founder must RECONTRACT or split the task."}
