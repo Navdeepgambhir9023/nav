@@ -18,7 +18,7 @@ function Nav() {
           <span className="w-7 h-7 rounded-md bg-accent-500 text-white flex items-center justify-center font-mono text-sm">
             ↻
           </span>
-          <span className="text-ink-900 dark:text-ink-50">Loop Engine</span>
+          <span className="text-ink-900 dark:text-ink-50">Nav</span>
         </NavLink>
 
         <nav className="hidden md:flex items-center gap-1">
@@ -48,7 +48,7 @@ function Nav() {
 
         <div className="flex items-center gap-2">
           <span className="text-xs text-ink-500 dark:text-ink-400 hidden sm:inline">
-            loop engine
+            nav framework
           </span>
           <button
             onClick={toggle}
@@ -94,7 +94,7 @@ function Footer() {
     <footer className="border-t border-ink-200 dark:border-ink-800 mt-16 py-8 text-center text-sm text-ink-500 dark:text-ink-400">
       <div className="max-w-7xl mx-auto px-4">
         <p>
-          Loop Engine · A self-improving execution framework
+          Nav · A self-improving execution framework
         </p>
       </div>
     </footer>

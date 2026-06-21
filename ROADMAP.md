@@ -1,4 +1,4 @@
-# Loop Engine — Implementation Roadmap
+# Nav — Implementation Roadmap
 
 **Companion to `FRAMEWORK_SPEC.md` (spec at v2.3 + v2.3.1 correction).** This document adds **no** capability beyond the spec. It sequences the *existing* spec into a build order optimized for **proving the framework on real projects**, not for architectural completeness.
 
@@ -13,7 +13,7 @@
 ## 1. Guiding Principles
 
 1. **Prove > complete.** Each phase exists to answer one real-world question. If a capability doesn't help answer that question, it waits.
-2. **Dogfood from Day 1.** As soon as Phase 1 runs, use Loop Engine to build Phase 2 (and so on). The framework is its own first customer; its own development is the first proof set.
+2. **Dogfood from Day 1.** As soon as Phase 1 runs, use Nav to build Phase 2 (and so on). The framework is its own first customer; its own development is the first proof set.
 3. **Additive, default-safe migration.** Every phase only *adds* fields/files/hooks. Absent fields default to "off" → older contracts keep running unchanged. No destructive migrations, ever.
 4. **One central claim to protect at all costs:** *verifiable completion you cannot game* (spec I3/I7). It must be live in the MVP and survive every later phase.
 5. **Mode-down, not feature-up.** When tempted to add, instead run an existing capability in a cheaper mode. The spec is the ceiling; the roadmap climbs toward it only as real use demands.

@@ -15,7 +15,7 @@ If a rule or recent mistake is *about to* fire (e.g. evidence file exists but it
 
 # Verify — The Whole-Contract Gate
 
-The `/verify` skill is the impartial gate that decides whether a goal is actually done. It is the second half of Loop Engine's central thesis: **`/goal` defines done, `/verify` proves it.**
+The `/verify` skill is the impartial gate that decides whether a goal is actually done. It is the second half of Nav's central thesis: **`/goal` defines done, `/verify` proves it.**
 
 `/verify` does not build, does not plan, does not decide scope. It reads the contract, runs the verifier subagent against its criteria, and emits a verdict: `COMPLETE` (all mandatory satisfied, confidence ≥ threshold), `INCOMPLETE` (one or more unmet), or `UNVERIFIED` (no evidence, or confidence below threshold).
 

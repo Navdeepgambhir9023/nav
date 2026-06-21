@@ -1,0 +1,19 @@
+{
+  "name": "nav",
+  "description": "A Claude Code framework for provably-done work — /goal, /plan, /loop, /verify, with a Knowledge Base memory bank that travels with your repo.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Navdeep Singh"
+  },
+  "homepage": "https://github.com/Navdeepgambhir9023/nav",
+  "repository": "https://github.com/Navdeepgambhir9023/nav",
+  "license": "MIT",
+  "keywords": [
+    "framework",
+    "agentic",
+    "claude-code",
+    "skill-pack",
+    "verification",
+    "knowledge-base"
+  ]
+}

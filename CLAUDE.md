@@ -1,4 +1,4 @@
-# Loop Engine
+# Nav
 
 This file is the project's entry-point document for AI agents and
 humans. The first section is the **Knowledge Base reference** —
@@ -44,7 +44,7 @@ known mistake patterns.
 
 ## Skills
 
-This repo is the loop engine itself. Skills live in `skills/`:
+This repo is the Nav framework itself. Skills live in `skills/`:
 
 - `/goal` — intake, clarify, write contract
 - `/plan` — decompose contract into DAG

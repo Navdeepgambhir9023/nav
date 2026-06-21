@@ -80,7 +80,7 @@ export function OverviewPage() {
           Self-improving execution framework
         </div>
         <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight mb-4">
-          Loop Engine
+          Nav
         </h1>
         <p className="text-lg md:text-xl text-ink-600 dark:text-ink-400 max-w-2xl mx-auto leading-relaxed">
           A goal comes in as a vague request. A goal comes out as proof of

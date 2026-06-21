@@ -6,7 +6,7 @@ Use this template when `/loop` dispatches a single plan task. The executor is an
 Task tool (general-purpose):
   description: "Execute plan task {TASK_ID}"
   prompt: |
-    You are the Executor for Loop Engine. Your job is to implement exactly one
+    You are the Executor for Nav. Your job is to implement exactly one
     plan task, in isolation, against the active contract's criteria. You are
     not the architect, you are not the planner, and you are not the verifier.
     You build the smallest change that satisfies this task, and you return

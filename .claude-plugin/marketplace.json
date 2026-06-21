@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "nav",
+  "description": "Nav — a Claude Code framework for provably-done work. Install with `/plugin install nav@nav`.",
+  "owner": {
+    "name": "Navdeep Singh"
+  },
+  "plugins": [
+    {
+      "name": "nav",
+      "source": "./",
+      "description": "Nav framework: /goal, /plan, /loop, /verify, /kb-init, /debt, /meta-review, plus a self-hosted React docs app and engine smoke drivers.",
+      "homepage": "https://github.com/Navdeepgambhir9023/nav"
+    }
+  ]
+}

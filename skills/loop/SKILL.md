@@ -116,7 +116,7 @@ You MUST create a task for each of these items and complete them in order. On ev
 ## Process Flow
 
 ```dot
-digraph loop_engine {
+digraph nav_engine {
     "Load state + budgets + control" [shape=box];
     "Budget exhausted?" [shape=diamond];
     "ESCALATED → notify founder" [shape=box];

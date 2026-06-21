@@ -1,4 +1,4 @@
-# Loop Engine — Autonomous Software Engineering Execution Framework
+# Nav — Autonomous Software Engineering Execution Framework
 
 **Specification v2.3 — specification only, no implementation code.**
 
@@ -251,7 +251,7 @@ CLASSIFY: lifecycle=growth → defaults nudge toward `production`/`strict`; **co
 
 ## 10. Folder Structure (v2.3)
 ```
-loop-engine/
+nav/
 ├─ CLAUDE.md   FRAMEWORK_SPEC.md   ROADMAP.md
 ├─ .claude/
 │  ├─ skills/{goal,plan,loop,verify}/SKILL.md

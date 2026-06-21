@@ -15,7 +15,7 @@ If any rule or recent mistake matches the task at hand, surface it to the founde
 
 # Goal Intake — Turning Vague Requests Into Verifiable Contracts
 
-The `/goal` skill owns the intake half of Loop Engine: turn a vague ask into a **contract** that is verified to the bar it declares. Nothing else runs until the contract is ACTIVE and approved.
+The `/goal` skill owns the intake half of Nav: turn a vague ask into a **contract** that is verified to the bar it declares. Nothing else runs until the contract is ACTIVE and approved.
 
 This skill is the single trust boundary between the human and the engine. Subagents cannot converse with the user; they cannot improvise a contract; they cannot start work without one. `/goal` is where "done" is defined in writing.
 
@@ -45,7 +45,7 @@ A short contract (one or two criteria, prototype bar) is still a contract. The r
 You MUST create a task for each of these items and complete them in order:
 
 ### 1. Context & Discovery
-1. **Load Loop Engine policy** — read `CLAUDE.md` (if present) and the active profile from `.loop/profiles/` (default: `founder`)
+1. **Load Nav policy** — read `CLAUDE.md` (if present) and the active profile from `.loop/profiles/` (default: `founder`)
 2. **Check the registry** — read `.loop/registry.json`; do not start a new goal while one is `ACTIVE`
 3. **Look up similar prior goals** — if memory products or patterns are present, scan for analogous goals to seed estimates and acceptance phrasing
 4. **Confirm product context** — if the goal mentions a product, read its entry under `.loop/memory/products/<product>/` (lifecycle, metrics, recent goals)

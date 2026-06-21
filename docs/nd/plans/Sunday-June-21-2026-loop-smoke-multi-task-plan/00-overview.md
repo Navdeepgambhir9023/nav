@@ -6,7 +6,7 @@
 
 **Architecture:** A single bash script that authors a fresh throwaway goal (contract + plan folder), creates two worktrees, dispatches `/loop` against the goal with the same state machine the engine's SKILL prescribes, captures the journal, and asserts three invariants before exiting non-zero on failure. The script is the test fixture; the throwaway goal is the test data. The script is idempotent — re-running cleans up the throwaway goal and re-creates it from scratch.
 
-**Tech Stack:** bash 5.x, `git worktree`, `jq`, `python3` (the engine already requires this for verification), the loop-engine's own `skills/loop/SKILL.md` state machine (followed by reading the SKILL, not by importing code — the engine is a procedure, not a library).
+**Tech Stack:** bash 5.x, `git worktree`, `jq`, `python3` (the engine already requires this for verification), the nav framework's own `skills/loop/SKILL.md` state machine (followed by reading the SKILL, not by importing code — the engine is a procedure, not a library).
 
 **Phases Index:**
 - [Phase 1: Author test fixture and contract](./01-author-test-fixture-and-contract.md)

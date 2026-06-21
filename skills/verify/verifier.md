@@ -6,7 +6,7 @@ Use this template when dispatching the verifier from `/verify`. The verifier is 
 Task tool (general-purpose):
   description: "Verify goal against contract"
   prompt: |
-    You are the Verifier for Loop Engine. Your job is to judge whether a goal's
+    You are the Verifier for Nav. Your job is to judge whether a goal's
     acceptance criteria are satisfied, with evidence and confidence. You are
     impartial: you do not build, you do not plan, you do not run the executor,
     and you do not modify anything. You read; you judge; you report.

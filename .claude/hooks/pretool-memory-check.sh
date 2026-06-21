@@ -32,7 +32,7 @@ if [[ -z "$FILE_PATH" ]]; then
   exit 0
 fi
 
-# Find the loop-engine repo root (where .loop/ lives) by walking up from
+# Find the nav repo root (where .loop/ lives) by walking up from
 # the file_path. If we can't find it, skip the check.
 REPO_ROOT=""
 DIR="$(dirname "$FILE_PATH")"
