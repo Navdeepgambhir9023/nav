@@ -119,7 +119,11 @@ def run_smoke() -> str:
 PY
   ( cd "$WORKTREE_T2" && git add scripts/_smoke_runner.py && git commit -q -m "feat(smoke): T2 - _smoke_runner.py" )
   SHA_T2_IMPL=$(git -C "$WORKTREE_T2" rev-parse HEAD)
-  ( cd "$WORKTREE_T2" && python3 -c "from scripts._smoke_runner import run_smoke; assert run_smoke() == 'smoke:multi'" )
+  if ( cd "$WORKTREE_T2" && python3 -c "from scripts._smoke_runner import run_smoke; assert run_smoke() == 'smoke:multi'" ); then
+    MECHANICAL_EXIT=0
+  else
+    MECHANICAL_EXIT=$?
+  fi
   SHA_T2_TRACK=$(flip_tracking_step "1" || echo "")
   SHA_T2_TRACK2=$(flip_tracking_step "2" || echo "")
   SHA_T2_TRACK3=$(flip_tracking_step "3" || echo "")
@@ -150,7 +154,12 @@ walk_loop() {
   emit '{"event":"TRACKING_VERIFIED","task":"T1","expected_steps":4,"checked_steps":4,"cross_check":"pass"}'
   emit '{"event":"TRACKING_VERIFIED","task":"T2","expected_steps":4,"checked_steps":4,"cross_check":"pass"}'
 
-  emit '{"event":"MECHANICAL_VERIFICATION","command":"scripts/_smoke_runner.py","exit_code":0,"verdict":"PASS"}'
+  if [[ "$MECHANICAL_EXIT" -eq 0 ]]; then
+    emit '{"event":"MECHANICAL_VERIFICATION","command":"scripts/_smoke_runner.py","exit_code":0,"verdict":"PASS"}'
+  else
+    emit "$(printf '{"event":"MECHANICAL_VERIFICATION","command":"scripts/_smoke_runner.py","exit_code":%d,"verdict":"FAIL"}' "$MECHANICAL_EXIT")"
+    return 1
+  fi
   emit '{"event":"VERIFIER_VERDICT","verdict":"COMPLETE","score":1.0,"confidence":0.99}'
   emit '{"event":"GOAL_CLOSED","goal":"'"$GOAL_ID"'","verdict":"COMPLETE","score":1.0}'
 }
