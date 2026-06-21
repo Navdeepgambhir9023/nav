@@ -21,7 +21,7 @@ Rationale belongs in `decisions.md` or commit history, not here.
 ## R-001: Zero God Files (files stay under 300 LOC)
 
 Every file the engine creates or modifies must stay under 300 lines of code. If a planned change would push a file past 300 LOC, the plan must split it into a follow-on task — do not let the file grow. Enforced by `/plan`'s self-review (refuse to write the plan), `/loop`'s reviewer subagent (flag the file before PASS), and KB UPDATE (note any file that grew past 300 LOC after a goal). Exemptions: generated files (build artifacts, lockfiles, generated types, Mermaid SVG output, JSON dumps), vendored third-party code, and test files.
-Added: 2026-06-21. Source: Adopted from superpowers writing-plans skill; promoted from Ladder rung 6 reflex to a hard rule.
+Added: 2026-06-21. Source: Promoted from Ladder rung 6 reflex to a hard rule.
 
 ## R-002: Functions stay short (≤ 50 LOC, single responsibility)
 
@@ -30,7 +30,7 @@ Added: 2026-06-21. Source: Industry convention; matches the Ladder's "minimum co
 
 ## R-003: No dead code (no commented-out blocks, no unused exports)
 
-Code that isn't run is a liability: it rots, it lies about what the system does, and it confuses the next reader. Do not commit commented-out code blocks — if a block was wrong, delete it (git history preserves it). Do not leave unused exports — if a function or type isn't used anywhere, either use it or remove it. Exemptions: code under active development (commits within the last 7 days) and platform-required stubs (e.g. a framework interface that demands a method even if it's a no-op). Enforced by `/loop`'s reviewer subagent (flag any commented-out code block, any exported symbol with no in-repo consumer). The `/debt` skill may be used to mark a deliberate "kept for later" with a `ponytail:` comment instead of leaving it as raw commented code.
+Code that isn't run is a liability: it rots, it lies about what the system does, and it confuses the next reader. Do not commit commented-out code blocks — if a block was wrong, delete it (git history preserves it). Do not leave unused exports — if a function or type isn't used anywhere, either use it or remove it. Exemptions: code under active development (commits within the last 7 days) and platform-required stubs (e.g. a framework interface that demands a method even if it's a no-op). Enforced by `/loop`'s reviewer subagent (flag any commented-out code block, any exported symbol with no in-repo consumer). The `/debt` skill may be used to mark a deliberate "kept for later" with a `nav:` comment instead of leaving it as raw commented code.
 Added: 2026-06-21. Source: Repeated observation across goals; matches the Ladder's "minimum code" rung at the artifact level.
 
 ## R-004: Test coverage follows the Ladder

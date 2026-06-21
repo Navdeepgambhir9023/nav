@@ -1,19 +1,19 @@
 ---
 name: debt
 description: >
-  Harvest every `ponytail:` comment in the codebase into
+  Harvest every `nav:` comment in the codebase into
   `.loop/memory/debt.nav` so deliberate shortcuts and deferrals get
   tracked instead of rotting into "later means never". Use when the
-  user says "ponytail debt", "/debt", "what did we defer", "list the
+  user says "nav debt", "/debt", "what did we defer", "list the
   shortcuts", "debt ledger", or "what did we mark to do later". One-shot
   report, idempotent re-run (won't re-append entries that already exist
   for the same file:line).
 ---
 
-# /debt — Harvest Ponytail Shortcuts Into the Ledger
+# /debt — Harvest `nav:` Shortcuts Into the Ledger
 
 Every deliberate shortcut from the Ladder (`kb/principles.md`) is marked
-inline with a `ponytail:` comment naming its ceiling and upgrade path.
+inline with a `nav:` comment naming its ceiling and upgrade path.
 This skill collects those markers into one ledger so a deferral can't
 quietly become permanent.
 
@@ -27,7 +27,7 @@ CONSTRAINTS (Must follow):
 
 ## Anti-Pattern: "The Quietly Rotting Shortcut"
 
-A `ponytail:` comment without an upgrade path is a TODO in disguise.
+A `nav:` comment without an upgrade path is a TODO in disguise.
 Without `/debt`, every shortcut stays visible only at its file:line —
 fine for one or two, invisible at scale. `/debt` makes the aggregate
 visible: how many shortcuts, where, how many are missing triggers, what
@@ -36,7 +36,7 @@ the most common ceilings are.
 ## Process Summary
 
 1. **Detect repo root** — walk up from cwd looking for `.git/` or `.claude/`.
-2. **Scan source** — `grep -rnE '(^|\s)(#|//|/\*|--|;)\s*ponytail:' .` skipping `.git`, `node_modules`, `dist`, `build`, `.loop`, evidence directories.
+2. **Scan source** — `grep -rnE '(^|\s)(#|//|/\*|--|;)\s*nav:' .` skipping `.git`, `node_modules`, `dist`, `build`, `.loop`, evidence directories.
 3. **Parse each hit** — extract `file`, `line`, raw comment, ceiling (text before the comma), upgrade path (text after).
 4. **Dedup** — read `.loop/memory/debt.nav`; skip entries that already exist for the same `file:line` (idempotent re-run).
 5. **Classify** — for each new entry: `no_trigger: true` if ceiling or upgrade is missing or empty; otherwise `no_trigger: false`.
@@ -52,7 +52,7 @@ the most common ceilings are.
 
 ### 2. Scan Source
 3. **Run grep:**
-   `grep -rnE '(^|\s)(#|//|/\*|--|;)\s*ponytail:' "$REPO_ROOT" \
+   `grep -rnE '(^|\s)(#|//|/\*|--|;)\s*nav:' "$REPO_ROOT" \
      --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist \
      --exclude-dir=build --exclude-dir=evidence`
    Note: do NOT exclude `.loop/` — goal source files live under
@@ -62,17 +62,17 @@ the most common ceilings are.
    shell grep supports it: `--exclude-dir=memory` (note: not all
    greps support per-subdir exclusion; in that case post-filter to
    drop paths starting with `.loop/memory/` or `.loop/active`).
-4. **Filter hits** — drop lines that don't match the comment-marker convention (e.g., prose mentioning "ponytail:" without being a code comment). Drop lines in `.loop/memory/` (the mistake/debt ledgers themselves may reference the word).
+4. **Filter hits** — drop lines that don't match the comment-marker convention (e.g., prose mentioning "nav:" without being a code comment). Drop lines in `.loop/memory/` (the mistake/debt ledgers themselves may reference the word).
 5. **For each surviving hit:** record `{file, line, raw}`.
 
 ### 3. Parse Each Hit
 6. **Strip the comment prefix** (`#`, `//`, `/*`, `--`, `;`) and surrounding whitespace.
-7. **Strip the `ponytail:` marker** itself.
+7. **Strip the `nav:` marker** itself.
 8. **Split on the first comma:**
    - `ceiling` = text before the first comma (trimmed)
    - `upgrade_path` = text after the first comma (trimmed)
 9. **Empty ceiling or empty upgrade_path** → mark `no_trigger: true`.
-10. **Special case** — bare `ponytail: <single phrase>` (no comma at all): treat the whole phrase as the ceiling, `upgrade_path` is empty, `no_trigger: true`.
+10. **Special case** — bare `nav: <single phrase>` (no comma at all): treat the whole phrase as the ceiling, `upgrade_path` is empty, `no_trigger: true`.
 
 ### 4. Dedup
 11. **Read `debt.nav`** — for each existing entry, extract `file:line`.
@@ -104,7 +104,7 @@ the most common ceilings are.
     ```
     /debt report
     ────────────
-    Scanned:      <N> files with ponytail: markers
+    Scanned:      <N> files with nav: markers
     New entries:  <M>
     Already tracked: <K>
     No-trigger (rot risk): <R>
@@ -127,7 +127,7 @@ the most common ceilings are.
 ```dot
 digraph debt {
     "Detect repo root" [shape=box];
-    "Scan for ponytail: markers" [shape=box];
+    "Scan for nav: markers" [shape=box];
     "Parse each hit (ceiling + upgrade)" [shape=box];
     "Read existing debt.nav" [shape=box];
     "Drop already-tracked (dedup)" [shape=box];
@@ -136,8 +136,8 @@ digraph debt {
     "Update index.json" [shape=box];
     "Print report" [shape=doublecircle];
 
-    "Detect repo root" -> "Scan for ponytail: markers";
-    "Scan for ponytail: markers" -> "Parse each hit (ceiling + upgrade)";
+    "Detect repo root" -> "Scan for nav: markers";
+    "Scan for nav: markers" -> "Parse each hit (ceiling + upgrade)";
     "Parse each hit (ceiling + upgrade)" -> "Read existing debt.nav";
     "Read existing debt.nav" -> "Drop already-tracked (dedup)";
     "Drop already-tracked (dedup)" -> "Classify no_trigger flag";
@@ -168,25 +168,25 @@ matters more than coverage.
 ## Canonical Examples
 
 ```js
-// ponytail: single-call inline. only inline when callsite count == 1
-// ponytail: O(n^2) scan, switch to indexed lookup when n > 10k
-// ponytail: global lock, per-account lock if throughput matters
-// ponytail: this exists
-/* ponytail: assumes sorted input, validate at entry if input becomes user-controlled */
+// nav: single-call inline. only inline when callsite count == 1
+// nav: O(n^2) scan, switch to indexed lookup when n > 10k
+// nav: global lock, per-account lock if throughput matters
+// nav: this exists
+/* nav: assumes sorted input, validate at entry if input becomes user-controlled */
 ```
 
 ```python
-# ponytail: single-call inline, extract when called twice
-# ponytail: hardcoded path, make configurable when reused
+# nav: single-call inline, extract when called twice
+# nav: hardcoded path, make configurable when reused
 ```
 
 ```sql
--- ponytail: no index, add when row count > 100k
+-- nav: no index, add when row count > 100k
 ```
 
-A `ponytail:` comment with only a ceiling and no upgrade path is a
+A `nav:` comment with only a ceiling and no upgrade path is a
 **no-trigger** marker. The /debt report flags these as rot risk.
-Re-run the marker with `ponytail: <ceiling>, <upgrade>` to clear.
+Re-run the marker with `nav: <ceiling>, <upgrade>` to clear.
 
 ## Self-Review Checklist
 
@@ -201,7 +201,7 @@ After running:
 
 ## Red Flags — STOP
 
-- About to modify a source file because a `ponytail:` comment looks wrong.
+- About to modify a source file because a `nav:` comment looks wrong.
 - About to delete an entry from `debt.nav` because it's "out of date" — that's what `/loop` step 24a-pre is for (resolve via a new goal, not retroactive deletion).
 - About to invent an upgrade path for a `no_trigger` entry — that's the founder's call. Just flag it.
 - About to scan `.loop/` or `evidence/` directories — those are engine state, not source.
@@ -210,7 +210,7 @@ After running:
 
 | Skill | When it runs | Relationship |
 |---|---|---|
-| `/debt` | Founder invokes or `/loop` step 24a-pre dispatches | Harvests ponytail: comments; appends to `debt.nav` |
+| `/debt` | Founder invokes or `/loop` step 24a-pre dispatches | Harvests nav: comments; appends to `debt.nav` |
 | `meta-review` | `/loop` step 24a | Reads `mistakes.nav` (what broke) — orthogonal to debt |
 | `/loop` step 24a-pre | Before META-REVIEW at every goal CLOSE | Dispatches `/debt` so the goal's shortcuts are harvested before reflection |
 | `/loop` step 24b (KB UPDATE) | After META-REVIEW | Updates `kb/principles.md` if the goal introduced a new principle pattern |
@@ -221,6 +221,6 @@ After running:
 the promise being recorded, the shortcut becomes a bug. `/debt` is
 the receipt.**
 
-The skill that silently edits source to "fix" ponytail: comments is
+The skill that silently edits source to "fix" nav: comments is
 the skill that breaks the contract. Read, parse, append, report. The
 founder decides what to do with rot-risk entries — not this skill.

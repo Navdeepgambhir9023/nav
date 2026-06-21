@@ -42,14 +42,7 @@ thinking*.
 
 ## Source
 
-The ladder is adapted from
-[Ponytail](https://github.com/DietrichGebert/ponytail) (MIT, Dietrich
-Gebert). Ponytail's contribution: formalizing "do less" as a
-**protocol** — six stoppable rungs instead of one judgment call — and
-pairing every shortcut with a `ponytail:` comment that names its
-ceiling and upgrade path. We use the same ladder; we name the debt
-entries in `.loop/memory/debt.nav` instead of relying on the comment
-alone.
+The Ladder and the `nav:` shortcut convention are our own design.
 
 ## Marking deliberate shortcuts
 
@@ -57,15 +50,15 @@ When you cut a rung below 6, the code carries a comment marker so the
 deferral is tracked, not forgotten:
 
 ```
-# ponytail: <ceiling>, <upgrade path>
-// ponytail: this exists, single-call inline
-/* ponytail: O(n^2) scan, switch to index when n > 10k */
+# nav: <ceiling>, <upgrade path>
+// nav: this exists, single-call inline
+/* nav: O(n^2) scan, switch to index when n > 10k */
 ```
 
-Format: `<comment-prefix> ponytail: <ceiling>. <upgrade path>`.
+Format: `<comment-prefix> nav: <ceiling>. <upgrade path>`.
 Examples in `kb/decisions.md` cover the canonical forms.
 
-A `ponytail:` comment with no upgrade path or no ceiling is a
+A `nav:` comment with no upgrade path or no ceiling is a
 **no-trigger** marker — these rot silently and should be either
 filled in or deleted. `/debt` (run by `/loop` before META-REVIEW)
 flags no-trigger entries.
@@ -96,7 +89,7 @@ flags no-trigger entries.
 - **`/loop` step 16 (review):** the reviewer subagent's first
   question is "which rung did you stop at, and why?"
 - **`/loop` step 24a-pre (debt harvest):** `/debt` reads every
-  `ponytail:` comment produced this goal and appends to
+  `nav:` comment produced this goal and appends to
   `.loop/memory/debt.nav`. No-trigger markers get a follow-up event.
 - **`/loop` step 24b (KB UPDATE):** if the goal introduced a new
   principle-derived pattern (e.g., "we always reach for stdlib's X

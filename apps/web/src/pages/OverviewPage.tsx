@@ -19,8 +19,8 @@ const MEMORY_LAYER_MERMAID = `flowchart LR
     end
 
     subgraph debt[".loop/memory/debt.nav (parallel track)"]
-      D1["D-001<br/>ponytail: this exists<br/>(no_trigger = rot risk)"]
-      D2["D-002<br/>ponytail: O(n^2) scan,<br/>switch when n > 10k"]
+      D1["D-001<br/>nav: this exists<br/>(no_trigger = rot risk)"]
+      D2["D-002<br/>nav: O(n^2) scan,<br/>switch when n > 10k"]
     end
 
     M1 -. promoted .-> R1
@@ -209,17 +209,9 @@ export function OverviewPage() {
           ))}
         </ol>
         <p className="mt-4 text-sm text-ink-500 dark:text-ink-400 italic">
-          Adapted from{' '}
-          <a
-            href="https://github.com/DietrichGebert/ponytail"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ponytail
-          </a>{' '}
-          (Dietrich Gebert, MIT). When you cut a rung below 6, mark the
-          code with a <code>ponytail:</code> comment so <code>/debt</code>{' '}
-          can harvest it.
+          The Ladder and the <code>nav:</code> shortcut convention are
+          our own. When you cut a rung below 6, mark the code with a{' '}
+          <code>nav:</code> comment so <code>/debt</code> can harvest it.
         </p>
       </section>
 

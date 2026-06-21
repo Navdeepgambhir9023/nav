@@ -106,9 +106,9 @@ const STEPS: Step[] = [
   {
     id: 's7',
     skill: '/debt (24a-pre)',
-    title: '7. DEBT HARVEST — collect ponytail: shortcuts',
+    title: '7. DEBT HARVEST — collect nav: shortcuts',
     blurb:
-      'Engine greps source for ponytail: comments. Parses ceiling + upgrade path. Appends new entries to .loop/memory/debt.nav. No-trigger markers (missing ceiling OR upgrade) flagged as rot risk. Idempotent — re-runs skip already-tracked file:line.',
+      'Engine greps source for nav: comments. Parses ceiling + upgrade path. Appends new entries to .loop/memory/debt.nav. No-trigger markers (missing ceiling OR upgrade) flagged as rot risk. Idempotent — re-runs skip already-tracked file:line.',
     journalEvent:
       '{"ts":"2026-06-20T19:28:00+05:30","event":"DEBT_HARVEST_COMPLETED","scanned":3,"new_entries":2,"no_trigger":0}',
     evidence: [

@@ -47,14 +47,9 @@ function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <a
-            href="https://github.com/DietrichGebert/ponytail"
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-ink-500 dark:text-ink-400 hover:text-accent-600 dark:hover:text-accent-400 no-underline hidden sm:inline"
-          >
-            inspired by Ponytail
-          </a>
+          <span className="text-xs text-ink-500 dark:text-ink-400 hidden sm:inline">
+            loop engine
+          </span>
           <button
             onClick={toggle}
             aria-label="Toggle theme"
@@ -99,15 +94,7 @@ function Footer() {
     <footer className="border-t border-ink-200 dark:border-ink-800 mt-16 py-8 text-center text-sm text-ink-500 dark:text-ink-400">
       <div className="max-w-7xl mx-auto px-4">
         <p>
-          Loop Engine · A self-improving execution framework ·{' '}
-          <a
-            href="https://github.com/DietrichGebert/ponytail"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ladder adapted from Ponytail
-          </a>{' '}
-          (MIT)
+          Loop Engine · A self-improving execution framework
         </p>
       </div>
     </footer>

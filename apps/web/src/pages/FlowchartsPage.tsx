@@ -128,11 +128,11 @@ const DIAGRAMS: Diagram[] = [
   },
   {
     id: 'debt',
-    title: '/debt — harvest ponytail: shortcuts',
+    title: '/debt — harvest nav: shortcuts',
     blurb:
-      'Idempotent. Greps the repo for ponytail: comments, parses ceiling + upgrade path, appends new entries to debt.nav. No-trigger markers (missing ceiling OR upgrade) flagged as rot risk.',
+      'Idempotent. Greps the repo for nav: comments, parses ceiling + upgrade path, appends new entries to debt.nav. No-trigger markers (missing ceiling OR upgrade) flagged as rot risk.',
     source: `flowchart TD
-      Start([Goal closed, dispatched<br/>from /loop step 24a-pre]) --> Scan[grep -rn ponytail:<br/>in source, excluding<br/>.loop/memory and build dirs]
+      Start([Goal closed, dispatched<br/>from /loop step 24a-pre]) --> Scan[grep -rn nav:<br/>in source, excluding<br/>.loop/memory and build dirs]
       Scan --> Parse[Parse each hit:<br/>ceiling + upgrade path]
       Parse --> Dedup{Already in<br/>debt.nav?}
       Dedup -->|yes| Skip[Skip — idempotent]

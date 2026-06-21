@@ -62,7 +62,7 @@ Run this list before writing `state.json.plan_status: APPROVED`:
 - [ ] Parallel candidates have pairwise-disjoint `scope_paths`
 - [ ] Every task has a `phase_file` and that file exists in this folder
 - [ ] No file in any task's `scope_paths` currently exceeds 300 LOC, or the task is split to keep the resulting change under the cap
-- [ ] No `ponytail:` shortcut comment in scope_paths is unmapped to a debt.nav entry
+- [ ] No `nav:` shortcut comment in scope_paths is unmapped to a debt.nav entry
 - [ ] No placeholders: scan for "TBD", "TODO", "implement later", "fill in", "similar to Task N" — all must be resolved inline
 - [ ] Type, method, and identifier names are consistent across phase files (no `clearLayers()` in one task and `clearFullLayers()` in another)
 - [ ] Each task's `acceptance` is verifiable: a verifier can run a command or read a file and judge pass/fail

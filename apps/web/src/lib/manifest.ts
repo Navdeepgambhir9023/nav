@@ -108,7 +108,7 @@ export const docs: Doc[] = [
     'skill',
     'skills/debt/SKILL.md',
     debtRaw,
-    'Harvests ponytail: comments into debt.nav. Idempotent. Flags no_trigger rot risk.',
+    'Harvests nav: comments into debt.nav. Idempotent. Flags no_trigger rot risk.',
   ),
   makeDoc(
     'skill-kb-init',
@@ -250,7 +250,7 @@ export const docs: Doc[] = [
     'memory',
     '.loop/memory/debt.nav',
     debtLedgerRaw,
-    'Append-only ledger of deliberate ponytail: shortcuts harvested by /debt.',
+    'Append-only ledger of deliberate nav: shortcuts harvested by /debt.',
   ),
 
   // Project entry-point

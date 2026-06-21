@@ -148,7 +148,7 @@ Run the checklist in `00-overview.md` now. Every box must be checkable. If any b
 - [ ] Every task has a `phase_file` that exists in the folder
 - [ ] **R-001:** No file in any task's `scope_paths` currently exceeds 300 LOC, or the task is split
 - [ ] **R-002:** No task in the plan implies a function > 50 LOC (estimate from `approach`; if the executor's implementation could plausibly exceed the cap, split or add a sub-task)
-- [ ] **R-003:** No commented-out code blocks in any `scope_paths`; no unused exports (or they're explicitly marked with `ponytail:`)
+- [ ] **R-003:** No commented-out code blocks in any `scope_paths`; no unused exports (or they're explicitly marked with `nav:`)
 - [ ] **R-004:** Every `produces` artifact has a corresponding test in the phase file's "Test:" line (or the task is a non-code task with a non-TDD verification step)
 - [ ] No placeholders: scan for "TBD", "TODO", "implement later", "fill in", "similar to Task N"
 - [ ] Type / method / identifier names consistent across phase files
@@ -279,7 +279,7 @@ In all other cases, run `/plan`. The plan folder is the artifact a founder hands
 - About to write the plan to `.loop/goals/<id>/plan.md` (the old single-file shape — the engine no longer reads this)
 - About to use a `phase_file` that doesn't exist in the folder
 - About to exceed 10 phase files (return to `/goal` for decomposition)
-- About to leave a `ponytail:` shortcut comment in `scope_paths` unmapped to a `debt.nav` entry
+- About to leave a `nav:` shortcut comment in `scope_paths` unmapped to a `debt.nav` entry
 - About to write a phase file with placeholder steps ("TBD", "similar to Task N", "implement later")
 
 ## The Bottom Line

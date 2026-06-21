@@ -33,7 +33,7 @@ product truth):
 
 - `.loop/memory/rules.md` — engine rules (R-001, R-002, ...)
 - `.loop/memory/mistakes.nav` — append-only mistake ledger (one JSON per line)
-- `.loop/memory/debt.nav` — append-only ledger of deliberate shortcuts (ponytail: comments harvested by `/debt`)
+- `.loop/memory/debt.nav` — append-only ledger of deliberate shortcuts (nav: comments harvested by `/debt`)
 - `.loop/memory/patterns.md` — narrative patterns observed across goals
 - `.loop/memory/index.json` — counts and pointers
 
@@ -53,7 +53,7 @@ This repo is the loop engine itself. Skills live in `skills/`:
 - `meta-review` — engine memory (S16), dispatched inline by `/loop` at goal CLOSE
 - `/kb-init` — initialize or refresh the KB
 - `/kb-re-structure` — reorganize dumped founder notes into the KB
-- `/debt` — harvest `ponytail:` comments from source into `.loop/memory/debt.nav`
+- `/debt` — harvest `nav:` comments from source into `.loop/memory/debt.nav`
 
 ## Conventions
 
