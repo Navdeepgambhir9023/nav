@@ -31,13 +31,15 @@ const STEPS: Step[] = [
   {
     id: 's2',
     skill: '/plan',
-    title: '2. Plan: contract → DAG',
+    title: '2. Plan: contract → foldered DAG',
     blurb:
-      'Decompose into tasks with scope_paths, produces, consumes. Wave-analyzer groups them by dependency signals: topological first, then explicit depends_on, then file-level conflict detection.',
+      'Decompose into tasks with scope_paths, produces, consumes. /plan writes a plan/ folder: 00-overview.md holds the task DAG in YAML frontmatter, one phase file per task holds bite-sized TDD steps, tracking.md is the live ledger the executor updates. Wave-analyzer groups tasks by dependency signals: topological first, then explicit depends_on, then file-level conflict detection.',
     journalEvent:
-      '{"ts":"2026-06-20T19:05:00+05:30","event":"PLAN_APPROVED","tasks":3}',
+      '{"ts":"2026-06-20T19:05:00+05:30","event":"PLAN_APPROVED","tasks":3,"schema":2}',
     evidence: [
-      '.loop/goals/sample-goal/plan.md (DAG: T1 → T2 || T3)',
+      '.loop/goals/sample-goal/plan/00-overview.md (DAG: T1 → T2 || T3)',
+      '.loop/goals/sample-goal/plan/01-types.md (T1: 7 TDD steps)',
+      '.loop/goals/sample-goal/plan/tracking.md (3 unchecked top-level boxes)',
       'wave-analyzer output: W1={T1}, W2={T2, T3} (parallel)',
     ],
     outcome: 'pass',
@@ -47,11 +49,12 @@ const STEPS: Step[] = [
     skill: '/loop',
     title: '3. Wave 1: T1 (serial)',
     blurb:
-      'Only one task — no parallel-eligible peers. Dispatched alone. Executor writes scope_paths files; reviewer returns PASS.',
+      'Only one task — no parallel-eligible peers. Dispatched alone. Executor reads 01-types.md for the 7 TDD steps, implements each in order, flips tracking.md after each, and returns steps_completed[] + tracking_commits[]. Reviewer cross-checks those against tracking.md and git log.',
     journalEvent:
-      '{"ts":"2026-06-20T19:10:00+05:30","event":"WAVE_DISPATCHED","wave":1,"tasks":["T1"]}\n{"ts":"2026-06-20T19:14:00+05:30","event":"TASK_EXECUTED","task":"T1","reviewer":"PASS"}',
+      '{"ts":"2026-06-20T19:10:00+05:30","event":"WAVE_DISPATCHED","wave":1,"tasks":["T1"]}\n{"ts":"2026-06-20T19:14:00+05:30","event":"TASK_EXECUTED","task":"T1","reviewer":"PASS","steps_completed":[1,2,3,4,5,6,7]}',
     evidence: [
       '.loop/goals/sample-goal/src/feature-a.js (T1 scope)',
+      '.loop/goals/sample-goal/plan/tracking.md (T1: 7/7 boxes checked)',
       '.loop/goals/sample-goal/evidence/reviews/T1.md',
     ],
     outcome: 'pass',

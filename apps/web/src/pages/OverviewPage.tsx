@@ -45,7 +45,7 @@ const MEMORY_LAYER_MERMAID = `flowchart LR
 
 const GOAL_FLOW_MERMAID = `flowchart TD
     Start([Vague request]) --> Goal["/goal<br/>intake + clarify<br/>+ contract"]
-    Goal --> Plan["/plan<br/>decompose<br/>into DAG"]
+    Goal --> Plan["/plan<br/>decompose<br/>folder plan<br/>+ TDD steps"]
     Plan --> Loop["/loop<br/>execute waves<br/>verify + gate"]
     Loop -->|COMPLETE| KB["step 24b<br/>KB UPDATE"]
     Loop -->|INCOMPLETE| Loop
@@ -269,9 +269,11 @@ export function OverviewPage() {
             <p className="text-sm text-ink-700 dark:text-ink-300 m-0">
               <strong>Per-goal state.</strong> One folder per active or
               closed goal. Contains <code>contract.json</code>,{' '}
-              <code>plan.md</code>, <code>state.json</code>,{' '}
-              <code>journal.nav</code>, <code>evidence/</code>. Goals
-              are isolated — a failure in one doesn’t leak into another.
+              <code>plan/</code> (folder with <code>00-overview.md</code>,
+              {' '}<code>NN-&lt;phase&gt;.md</code>, <code>tracking.md</code>),
+              {' '}<code>state.json</code>, <code>journal.nav</code>,{' '}
+              <code>evidence/</code>. Goals are isolated — a failure in one
+              doesn’t leak into another.
             </p>
           </Card>
         </div>

@@ -37,9 +37,9 @@ const DIAGRAMS: Diagram[] = [
   },
   {
     id: 'plan',
-    title: '/plan — contract to DAG',
+    title: '/plan — contract to DAG (folder shape)',
     blurb:
-      'Decompose the contract into a DAG of tasks with explicit produces/consumes. The wave-analyzer groups them into parallel-eligible waves.',
+      'Decompose the contract into a foldered plan: 00-overview.md holds the DAG, one phase file per task holds TDD steps, tracking.md is the live ledger the executor updates. The wave-analyzer groups tasks into parallel-eligible waves.',
     source: `flowchart TD
       Start([ACTIVE contract]) --> Load[Load contract<br/>+ completion_mode]
       Load --> Tasks[Enumerate tasks from<br/>contract.criteria]
@@ -47,9 +47,11 @@ const DIAGRAMS: Diagram[] = [
       For1 --> Dep[Set depends_on<br/>from produces/consumes<br/>edge]
       Dep --> Arch{Architecture<br/>approval required?}
       Arch -->|yes| Rev[Architecture review]
-      Arch -->|no| Write[Write plan.md]
+      Arch -->|no| Write
       Rev --> Write
-      Write --> Out([plan.md ready<br/>for /loop])`,
+      Write[Write plan/<br/>00-overview.md<br/>+ phase files<br/>+ tracking.md] --> Self{Self-review:<br/>all criteria covered,<br/>cycle-free,<br/>disjoint scope,<br/>no file > 300 LOC}
+      Self -->|fail| Tasks
+      Self -->|pass| Out([plan/ ready<br/>for /loop])`,
   },
   {
     id: 'loop',
@@ -57,12 +59,13 @@ const DIAGRAMS: Diagram[] = [
     blurb:
       'The engine. Load state, analyze waves, dispatch, review, verify. At CLOSE, three passes run in order: KB UPDATE → DEBT HARVEST → META-REVIEW.',
     source: `flowchart TD
-      Start([ACTIVE goal]) --> Load[Load state + contract + plan]
+      Start([ACTIVE goal]) --> Load[Load state + contract + plan/<br/>schema 2 folder or<br/>legacy plan.md]
       Load --> Wave[Wave analyzer:<br/>group tasks by<br/>produces/consumes,<br/>depends_on, scope_paths]
       Wave --> Build{Build wave}
       Build --> Worktree[git worktree per task]
-      Worktree --> Dispatch[Dispatch executors in parallel]
-      Dispatch --> Review[Reviewer per task:<br/>PASS / CHANGES]
+      Worktree --> Dispatch[Dispatch executors in parallel:<br/>phase_file + tracking_file<br/>+ discipline reminder]
+      Dispatch --> Track[Executor flips<br/>tracking.md per step]
+      Track --> Review[Reviewer per task:<br/>PASS / CHANGES<br/>+ cross-check<br/>steps_completed]
       Review -->|CHANGES| Retry{Retries left?}
       Retry -->|yes| Dispatch
       Retry -->|no| Escalate[ESCALATED]
@@ -81,7 +84,7 @@ const DIAGRAMS: Diagram[] = [
 
       classDef step fill:#ccfbf1,stroke:#0d9488,color:#134e4a
       classDef gate fill:#fef3c7,stroke:#d97706,color:#7c2d12
-      class KB,Debt,Meta step
+      class KB,Debt,Meta,Track step
       class Gate,Retry gate`,
   },
   {

@@ -13,6 +13,10 @@ import metaReviewRaw from '../../../../skills/meta-review/SKILL.md?raw';
 import debtRaw from '../../../../skills/debt/SKILL.md?raw';
 import kbInitRaw from '../../../../skills/kb-init/SKILL.md?raw';
 import kbReStructureRaw from '../../../../skills/kb-re-structure/SKILL.md?raw';
+import planOverviewRaw from '../../../../skills/plan/templates/00-overview.md?raw';
+import planPhaseRaw from '../../../../skills/plan/templates/phase-file.md?raw';
+import planTrackingRaw from '../../../../skills/plan/templates/tracking.md?raw';
+import planFormatRaw from '../../../../docs/plans/format.md?raw';
 
 import productRaw from '../../../../kb/product.md?raw';
 import architectureRaw from '../../../../kb/architecture.md?raw';
@@ -28,7 +32,7 @@ import patternsRaw from '../../../../.loop/memory/patterns.md?raw';
 import mistakesRaw from '../../../../.loop/memory/mistakes.nav?raw';
 import debtLedgerRaw from '../../../../.loop/memory/debt.nav?raw';
 
-export type DocKind = 'skill' | 'kb' | 'memory' | 'entrypoint';
+export type DocKind = 'skill' | 'kb' | 'memory' | 'entrypoint' | 'plan-template' | 'doc';
 
 export interface Doc {
   /** Slug used in URLs and as a key */
@@ -121,6 +125,40 @@ export const docs: Doc[] = [
     'skills/kb-re-structure/SKILL.md',
     kbReStructureRaw,
     'Reorganizes founder-dumped notes into canonical kb/ files. Preserves sources in .archive/.',
+  ),
+
+  // Plan folder templates
+  makeDoc(
+    'plan-overview',
+    'Plan folder: 00-overview.md',
+    'plan-template',
+    'skills/plan/templates/00-overview.md',
+    planOverviewRaw,
+    'YAML frontmatter (schema 2) + body template. Single source of truth for the task DAG.',
+  ),
+  makeDoc(
+    'plan-phase',
+    'Plan folder: phase file',
+    'plan-template',
+    'skills/plan/templates/phase-file.md',
+    planPhaseRaw,
+    'Per-task bite-sized TDD steps. 7-step TDD shape + 4-step non-TDD shape for KB/config/doc tasks.',
+  ),
+  makeDoc(
+    'plan-tracking',
+    'Plan folder: tracking.md',
+    'plan-template',
+    'skills/plan/templates/tracking.md',
+    planTrackingRaw,
+    'Live progress ledger. Executor flips - [ ] → - [x] after each step.',
+  ),
+  makeDoc(
+    'plan-format',
+    'Plan folder format (reference)',
+    'doc',
+    'docs/plans/format.md',
+    planFormatRaw,
+    'Founder-facing reference for the .loop/goals/<id>/plan/ folder shape.',
   ),
 
   // Knowledge Base
@@ -231,6 +269,8 @@ export const docsByKind: Record<DocKind, Doc[]> = {
   kb: docs.filter((d) => d.kind === 'kb'),
   memory: docs.filter((d) => d.kind === 'memory'),
   entrypoint: docs.filter((d) => d.kind === 'entrypoint'),
+  'plan-template': docs.filter((d) => d.kind === 'plan-template'),
+  doc: docs.filter((d) => d.kind === 'doc'),
 };
 
 export function findDoc(id: string): Doc | undefined {

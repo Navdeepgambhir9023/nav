@@ -8,9 +8,18 @@ const KIND_LABELS: Record<DocKind, string> = {
   kb: 'Knowledge Base',
   memory: 'Engine memory',
   entrypoint: 'Entry point',
+  'plan-template': 'Plan folder templates',
+  doc: 'Reference docs',
 };
 
-const KIND_ORDER: DocKind[] = ['skill', 'kb', 'memory', 'entrypoint'];
+const KIND_ORDER: DocKind[] = [
+  'skill',
+  'plan-template',
+  'doc',
+  'kb',
+  'memory',
+  'entrypoint',
+];
 
 export function PromptsPage() {
   const { id } = useParams<{ id?: string }>();
