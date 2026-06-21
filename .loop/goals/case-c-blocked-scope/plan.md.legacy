@@ -1,0 +1,41 @@
+---
+goal_id: case-c-blocked-scope
+schema: 1
+status: APPROVED
+version: 1
+created: 2026-06-20
+estimated_waves: 1
+tasks:
+  - id: T1
+    title: Add a method to the existing feature module
+    scope_paths:
+      - src/feature/feature.js
+    produces:
+      - Comp.Feature.method.v1
+    consumes: []
+    parallelizable: true
+    acceptance: |
+      src/feature/feature.js exports a new `describe(value)` method that
+      returns the type of value as a string. Existing methods are preserved.
+    covers_criteria:
+      - C1
+---
+
+# Plan: case-c-blocked-scope
+
+T1's scope is narrowly `src/feature/feature.js`. The contract, however,
+requires a method that *needs* a new file `src/feature/types.js` to
+host the type-name lookup table (otherwise `describe(value)` would be a
+100-line if-else chain inside `feature.js`, which the contract's
+acceptance criterion explicitly forbids via "no if-else chain").
+
+The executor reads the contract carefully, sees the conflict, and
+correctly returns `BLOCKED:SCOPE` — the change needed (creating
+`src/feature/types.js`) is outside the task's `scope_paths`.
+
+## What this proves
+
+- Executors do NOT silently expand their scope.
+- `/loop` halts on `BLOCKED:SCOPE` and writes `state.blocked{class: SCOPE}`.
+- The plan's risk section ("scope must be tight; expanding scope mid-task
+  is a founder decision") is enforced mechanically.
