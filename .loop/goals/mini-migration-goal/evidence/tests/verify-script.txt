@@ -1,0 +1,21 @@
+PASS  legacy: Button is a function
+PASS  legacy: Form is a function
+PASS  legacy: Button renders <button>  -- type=button
+PASS  legacy: Button label forwarded
+PASS  legacy: Button onClick forwarded
+PASS  legacy: Form renders <form>  -- type=form
+PASS  typed: Button is a function
+PASS  typed: Form is a function
+PASS  typed: Button renders <button>  -- type=button
+PASS  typed: Button label forwarded
+PASS  typed: Button onClick forwarded
+PASS  typed: Form renders <form>  -- type=form
+PASS  migration: src/types/component-types.ts exists
+PASS  migration: typed Button has @param JSDoc
+PASS  migration: typed Form has @param JSDoc
+PASS  migration: typed Button @returns VNode
+PASS  migration: typed Form @returns VNode
+PASS  migration: typed Button references shared types file
+PASS  migration: typed Form references shared types file
+
+All 19 checks passed.

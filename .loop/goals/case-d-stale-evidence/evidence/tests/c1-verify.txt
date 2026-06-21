@@ -1,0 +1,6 @@
+PASS  sum([1,2,3]) === 6
+PASS  sum([]) === 0
+PASS  product([2,3,4]) === 24
+PASS  product([]) === 1
+
+All 4 checks passed.

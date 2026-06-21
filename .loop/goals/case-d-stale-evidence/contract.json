@@ -1,0 +1,55 @@
+{
+  "id": "case-d-stale-evidence",
+  "title": "Dogfood Case D: stale-evidence UNVERIFIED",
+  "schema": 1,
+  "profile": "founder",
+  "status": "ACTIVE",
+  "version": 1,
+  "classification": {
+    "taxonomy": "engineering",
+    "execution_mode": "prototype",
+    "completion_mode": "prototype",
+    "template": null,
+    "confidence": 0.95
+  },
+  "business_outcome": "Prove /verify returns UNVERIFIED when evidence file mtime predates source file mtime",
+  "in_scope": [
+    "src/calc.js",
+    "scripts/verify.js",
+    "evidence/tests/c1-verify.txt"
+  ],
+  "out_of_scope": [
+    "A re-run of the verifier (the case ends at the UNVERIFIED verdict)"
+  ],
+  "assumptions": [
+    "The verifier's freshness rule (evidence mtime >= source mtime) is the load-bearing piece",
+    "This case will engineer a state where source mtime > evidence mtime after evidence capture"
+  ],
+  "constraints": [],
+  "acceptance_criteria": [
+    {
+      "id": "C1",
+      "statement": "node scripts/verify.js exits 0 with all 4 assertions passing; evidence file evidence/tests/c1-verify.txt is current (mtime >= src/calc.js mtime)",
+      "verification_method": "command",
+      "evidence_required": "evidence/tests/c1-verify.txt",
+      "weight": 100,
+      "mandatory": true,
+      "freshness_check": {
+        "evidence_path": "evidence/tests/c1-verify.txt",
+        "source_paths": ["src/calc.js"],
+        "rule": "evidence_mtime >= max(source_mtimes)"
+      }
+    }
+  ],
+  "verification_commands": [
+    "node .loop/goals/case-d-stale-evidence/scripts/verify.js"
+  ],
+  "confidence_threshold": 0.7,
+  "budgets": {
+    "tokens": 50000,
+    "loops": 5,
+    "retries_per_task": 2
+  },
+  "definition_of_done": "C1 satisfied with confidence >= 0.7 and freshness rule passing",
+  "open_questions": []
+}

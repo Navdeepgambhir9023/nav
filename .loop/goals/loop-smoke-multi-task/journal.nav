@@ -1,10 +1,10 @@
-{"event":"GOAL_STARTED","goal":"loop-smoke-multi-task","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"WAVE_ANALYZED","wave":0,"tasks":["T1","T2"],"parallel":true,"disjoint_check":"pass","topological_check":"pass","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"WAVE_DISPATCHED","wave":0,"tasks":["T1","T2"],"worktrees":["/home/navdeep-singh/Documents/GitHub/loop-engine/.loop/smoke-runs/20260621-165624-3721644/wt-T1","/home/navdeep-singh/Documents/GitHub/loop-engine/.loop/smoke-runs/20260621-165624-3721644/wt-T2"],"mode":"parallel","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"TASK_EXECUTED","task":"T1","status":"DONE","steps_completed":[1,2,3,4],"tracking_commits":["ac65c2d39f430a8f1a4be6c1951ac38c71145572","8f35714298dcbbeab4dac25c168ade7141577ca7","76349248ce53a12f97a820ebcf3ff080ac069601","86ca0e6b11beb0b2b41c158fd93810963c8d4791","1d47a0fe56ca2790b234ccbfeaa32344f7c8c652"],"diff_summary":"scripts/_smoke_types.py +3 LOC","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"TASK_EXECUTED","task":"T2","status":"DONE","steps_completed":[1,2,3,4],"tracking_commits":["062a647aa29f10f1be2cf32619c36b45ee4a19c4","801c818c05d390a2c93704271dd368711f01cdd0","9aa31deebbd9a3a1414a28312ca53fa2931f35a9","92345d7ea6088845d5640550b90806cc449e843e","4f4e56b8ca2896f1c0807fd305b05ba423594ce8"],"diff_summary":"scripts/_smoke_runner.py +5 LOC","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"TRACKING_VERIFIED","task":"T1","expected_steps":4,"checked_steps":4,"cross_check":"pass","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"TRACKING_VERIFIED","task":"T2","expected_steps":4,"checked_steps":4,"cross_check":"pass","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"MECHANICAL_VERIFICATION","command":"scripts/_smoke_runner.py","exit_code":0,"verdict":"PASS","ts":"2026-06-21T16:56:24+05:30"}
-{"event":"VERIFIER_VERDICT","verdict":"COMPLETE","score":1.0,"confidence":0.99,"ts":"2026-06-21T16:56:24+05:30"}
-{"event":"GOAL_CLOSED","goal":"loop-smoke-multi-task","verdict":"COMPLETE","score":1.0,"ts":"2026-06-21T16:56:24+05:30"}
+{"event":"GOAL_STARTED","goal":"loop-smoke-multi-task","ts":"2026-06-21T16:57:47+05:30"}
+{"event":"WAVE_ANALYZED","wave":0,"tasks":["T1","T2"],"parallel":true,"disjoint_check":"pass","topological_check":"pass","ts":"2026-06-21T16:57:47+05:30"}
+{"event":"WAVE_DISPATCHED","wave":0,"tasks":["T1","T2"],"worktrees":["/home/navdeep-singh/Documents/GitHub/loop-engine/.loop/smoke-runs/20260621-165747-3723367/wt-T1","/home/navdeep-singh/Documents/GitHub/loop-engine/.loop/smoke-runs/20260621-165747-3723367/wt-T2"],"mode":"parallel","ts":"2026-06-21T16:57:47+05:30"}
+{"event":"TASK_EXECUTED","task":"T1","status":"DONE","steps_completed":[1,2,3,4],"tracking_commits":["0a3c1be0a28fa52dba7cdbfd80d19b2a1fc9d599","5e82498d31523b2daa109b85e5ad3d9019e60d95","f30f22bec6c0158cc3e038ed813d3a1825d5d45b","5b62e498f072b5cd9bea37caeb8f31d1052804c9","5ea2220d13874fecdb8b7bf581410371b90e5cbe"],"diff_summary":"scripts/_smoke_types.py +3 LOC","ts":"2026-06-21T16:57:48+05:30"}
+{"event":"TASK_EXECUTED","task":"T2","status":"DONE","steps_completed":[1,2,3,4],"tracking_commits":["050fb429491e6ffc79bebdf9e7f63eb86f97146e","45d951ca712c402640d8900c332d18f154d7ab99","69886878e82d23594920ac795bd46a704a4a3b4a","829ff06ed786aa5c72d874441bd45ea3760ccab5","4b4e194d78980732ed605ef9f8bdb0044c0190d0"],"diff_summary":"scripts/_smoke_runner.py +5 LOC","ts":"2026-06-21T16:57:48+05:30"}
+{"event":"TRACKING_VERIFIED","task":"T1","expected_steps":4,"checked_steps":4,"cross_check":"pass","ts":"2026-06-21T16:57:48+05:30"}
+{"event":"TRACKING_VERIFIED","task":"T2","expected_steps":4,"checked_steps":4,"cross_check":"pass","ts":"2026-06-21T16:57:48+05:30"}
+{"event":"MECHANICAL_VERIFICATION","command":"scripts/_smoke_runner.py","exit_code":0,"verdict":"PASS","ts":"2026-06-21T16:57:48+05:30"}
+{"event":"VERIFIER_VERDICT","verdict":"COMPLETE","score":1.0,"confidence":0.99,"ts":"2026-06-21T16:57:48+05:30"}
+{"event":"GOAL_CLOSED","goal":"loop-smoke-multi-task","verdict":"COMPLETE","score":1.0,"ts":"2026-06-21T16:57:48+05:30"}

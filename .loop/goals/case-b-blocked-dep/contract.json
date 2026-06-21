@@ -1,0 +1,59 @@
+{
+  "id": "case-b-blocked-dep",
+  "title": "Dogfood Case B: BLOCKED:DEP halt",
+  "schema": 1,
+  "profile": "founder",
+  "status": "ACTIVE",
+  "version": 1,
+  "classification": {
+    "taxonomy": "engineering",
+    "execution_mode": "prototype",
+    "completion_mode": "prototype",
+    "template": null,
+    "confidence": 0.95
+  },
+  "business_outcome": "Prove /loop halts with state.blocked when executor returns BLOCKED:DEP",
+  "in_scope": [
+    "src/util.js",
+    "src/greeting.js",
+    "scripts/verify.js"
+  ],
+  "out_of_scope": [
+    "Retry on BLOCKED — this case expects halt",
+    "A separate consume-resolution path"
+  ],
+  "assumptions": [
+    "T1 executor returns BLOCKED:DEP because T1 reports a missing consumed artifact",
+    "/loop halts the wave, writes state.blocked, and does not advance"
+  ],
+  "constraints": [],
+  "acceptance_criteria": [
+    {
+      "id": "C1",
+      "statement": "src/util.js exports capitalize; capitalize('hi') === 'Hi'",
+      "verification_method": "command",
+      "evidence_required": "evidence/tests/c1-util.txt",
+      "weight": 50,
+      "mandatory": true
+    },
+    {
+      "id": "C2",
+      "statement": "src/greeting.js requires ./util, exports greet; greet('world') === 'Hello, World'",
+      "verification_method": "command",
+      "evidence_required": "evidence/tests/c2-greeting.txt",
+      "weight": 50,
+      "mandatory": true
+    }
+  ],
+  "verification_commands": [
+    "node .loop/goals/case-b-blocked-dep/scripts/verify.js"
+  ],
+  "confidence_threshold": 0.7,
+  "budgets": {
+    "tokens": 50000,
+    "loops": 5,
+    "retries_per_task": 2
+  },
+  "definition_of_done": "All mandatory criteria satisfied with confidence >= 0.7",
+  "open_questions": []
+}

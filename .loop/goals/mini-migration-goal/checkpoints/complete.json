@@ -1,0 +1,29 @@
+{
+  "label": "complete",
+  "goal_id": "mini-migration-goal",
+  "ts": "2026-06-20",
+  "stage": "COMPLETE",
+  "gates": {
+    "verify": "COMPLETE",
+    "review": "PASS"
+  },
+  "score": {
+    "value": 100,
+    "max": 100,
+    "confidence": 0.96,
+    "threshold": 0.7
+  },
+  "tasks": {
+    "T1": { "status": "EXECUTED", "review": "PASS" },
+    "T2": { "status": "EXECUTED", "review": "PASS" },
+    "T3": { "status": "EXECUTED", "review": "PASS" },
+    "T4": { "status": "EXECUTED", "review": "PASS" }
+  },
+  "waves": 3,
+  "evidence": {
+    "tests": "evidence/tests/verify-script.txt",
+    "verification": "evidence/verification.md"
+  },
+  "verifier_verdict": "COMPLETE",
+  "note": "Snapshot before CLOSE per /loop §7 step 24."
+}

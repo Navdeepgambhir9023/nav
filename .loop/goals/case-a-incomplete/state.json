@@ -1,0 +1,32 @@
+{
+  "goal_id": "case-a-incomplete",
+  "stage": "INCOMPLETE_REMEDIATION",
+  "plan_status": "INLINE",
+  "active_task": null,
+  "tasks": {
+    "T1": { "status": "EXECUTED", "attempts": 1, "review": "PASS", "commit": "T1-feature" }
+  },
+  "waves": [
+    { "wave": 0, "tasks": ["T1"], "parallel": false, "disjoint_check": "n/a", "topological_check": "pass" }
+  ],
+  "gates": {
+    "verify": "INCOMPLETE",
+    "review": "PASS"
+  },
+  "score": {
+    "value": 50,
+    "max": 100,
+    "mandatory_satisfied": 1,
+    "mandatory_total": 2,
+    "confidence": 0.48,
+    "threshold": 0.7
+  },
+  "budgets": {
+    "tokens": { "limit": 50000, "spent": 0 },
+    "loops": { "limit": 5, "spent": 0 },
+    "retries_per_task": { "limit": 2, "spent": {} }
+  },
+  "blocked": null,
+  "control": "NONE",
+  "checkpoints": []
+}

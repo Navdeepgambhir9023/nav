@@ -1,0 +1,58 @@
+{
+  "id": "throwaway-test-goal",
+  "title": "Throwaway test goal (verify dogfood)",
+  "schema": 1,
+  "profile": "founder",
+  "status": "ACTIVE",
+  "version": 1,
+  "classification": {
+    "taxonomy": "engineering",
+    "execution_mode": "prototype",
+    "completion_mode": "prototype",
+    "template": null,
+    "confidence": 0.95
+  },
+  "business_outcome": "Prove /verify blocks UNVERIFIED states from being silently marked COMPLETE",
+  "in_scope": [
+    "Run /verify against this contract with no evidence; expect UNVERIFIED verdict"
+  ],
+  "out_of_scope": [
+    "Building any source code"
+  ],
+  "assumptions": [
+    "This is a throwaway goal; it exists only to exercise the gate"
+  ],
+  "constraints": [
+    "No real implementation — evidence will be partial or stale by design"
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "C1",
+      "statement": "A command 'echo hello' must print 'hello' to stdout",
+      "verification_method": "command",
+      "evidence_required": "evidence/tests/echo.txt",
+      "weight": 50,
+      "mandatory": true,
+      "command": "echo hello"
+    },
+    {
+      "id": "C2",
+      "statement": "A file 'evidence/reviews/review.md' must contain the string 'REVIEW_PASS'",
+      "verification_method": "review",
+      "evidence_required": "evidence/reviews/review.md",
+      "weight": 50,
+      "mandatory": true
+    }
+  ],
+  "verification_commands": [
+    "echo hello"
+  ],
+  "confidence_threshold": 0.7,
+  "budgets": {
+    "tokens": 50000,
+    "loops": 5,
+    "retries_per_task": 2
+  },
+  "definition_of_done": "Both C1 and C2 satisfied with confidence >= 0.7 and evidence present",
+  "open_questions": []
+}

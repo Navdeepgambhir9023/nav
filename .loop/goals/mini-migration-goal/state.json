@@ -1,0 +1,55 @@
+{
+  "goal_id": "mini-migration-goal",
+  "stage": "COMPLETE",
+  "plan_status": "APPROVED",
+  "active_task": null,
+  "tasks": {
+    "T1": { "status": "EXECUTED", "attempts": 1, "review": "PASS", "commit": "T1-types" },
+    "T2": { "status": "EXECUTED", "attempts": 1, "review": "PASS", "commit": "T2-typed-button" },
+    "T3": { "status": "EXECUTED", "attempts": 1, "review": "PASS", "commit": "T3-typed-form" },
+    "T4": { "status": "EXECUTED", "attempts": 1, "review": "PASS", "commit": "T4-evidence" }
+  },
+  "waves": [
+    {
+      "wave": 0,
+      "tasks": ["T1"],
+      "parallel": false,
+      "disjoint_check": "n/a",
+      "topological_check": "pass"
+    },
+    {
+      "wave": 1,
+      "tasks": ["T2", "T3"],
+      "parallel": true,
+      "disjoint_check": "pass",
+      "topological_check": "pass"
+    },
+    {
+      "wave": 2,
+      "tasks": ["T4"],
+      "parallel": false,
+      "disjoint_check": "n/a",
+      "topological_check": "pass"
+    }
+  ],
+  "gates": {
+    "verify": "COMPLETE",
+    "review": "PASS"
+  },
+  "score": {
+    "value": 100,
+    "max": 100,
+    "mandatory_satisfied": 3,
+    "mandatory_total": 3,
+    "confidence": 0.96,
+    "threshold": 0.7
+  },
+  "budgets": {
+    "tokens": { "limit": 80000, "spent": 0 },
+    "loops": { "limit": 6, "spent": 0 },
+    "retries_per_task": { "limit": 2, "spent": {} }
+  },
+  "blocked": null,
+  "control": "NONE",
+  "checkpoints": ["complete"]
+}
