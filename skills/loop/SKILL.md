@@ -49,8 +49,11 @@ You MUST create a task for each of these items and complete them in order. On ev
 ### 1. Load State
 1. **Locate the active goal** — read `.loop/active`; if empty or the goal's status ≠ ACTIVE, halt and tell the user to run `/goal` (or `/goal`'s RECONTRACT path)
 2. **Load the contract** — read `contract.json` (sidecar); remember `completion_mode`, `confidence_threshold`, `budgets`
-3. **Load the plan** — read `plan.md`; enumerate tasks with their `status`, `scope_paths`, `produces`, `consumes`, `depends_on`
-4. **Load state.json** — read `state.json`; resume from `stage` + `active_task` + last wave cursor
+3. **Load the plan** — schema-aware:
+   - **Schema 2 (current):** read `.loop/goals/<id>/plan/00-overview.md`. Frontmatter carries the same `tasks[]` fields as legacy `plan.md` plus `phase_file`. `tracking.md` is the live ledger for resume.
+   - **Schema 1 (legacy):** read `.loop/goals/<id>/plan.md` if no `plan/` folder exists. Emit a `PLAN_LEGACY_FORMAT_DETECTED` journal event (do **not** halt). The founder is expected to run `skills/plan/migrate-single-file-plan.sh <id>` to upgrade; until then, `{PHASE_FILE}` and `{TRACKING_FILE}` are empty in dispatch prompts.
+   - Enumerate tasks with their `status`, `scope_paths`, `produces`, `consumes`, `depends_on` (and `phase_file` if schema 2).
+4. **Load state.json** — read `state.json`; resume from `stage` + `active_task` + last wave cursor; check `state.plan.schema_version` (1 or 2) to confirm the read path matched
 5. **Check budgets** — compute remaining `tokens`, `loops`, `retries_per_task`; if any exhausted, jump to step 8 with verdict `ESCALATED` (§8.4)
 6. **Check interrupt signal** — read `state.control` (PAUSE/REDIRECT/CANCEL); honor at the next safe point
 
@@ -61,14 +64,17 @@ You MUST create a task for each of these items and complete them in order. On ev
 10. **Persist wave plan** — append to `state.json.waves[]` so a crash mid-wave can resume
 
 ### 3. Dispatch Wave
-11. **For each parallel-eligible task** — create a worktree (`git worktree add`), dispatch executor subagent with `executor.md` template, passing only: contract excerpt (relevant criteria), task scope_paths, produces/consumes contracts, in-scope markers
-12. **For each serial task** — dispatch executor in the main worktree after parallel tasks complete (or first, if wave is mostly serial)
-13. **Wait for all dispatches in the wave** — collect `BLOCKED:<class>` returns, executor reports, and any unhandled exceptions
+11. **For each parallel-eligible task** — create a worktree (`git worktree add`), dispatch executor subagent with `executor.md` template. Fill placeholders per the plan schema:
+    - **Schema 2 (folder):** `{PHASE_FILE}` = `plan/<phase_file>` from the task's frontmatter; `{TRACKING_FILE}` = `plan/tracking.md`. Include both in the prompt — the executor reads the phase file for steps and writes to `tracking.md` after each step.
+    - **Schema 1 (legacy):** `{PHASE_FILE}` = ""; `{TRACKING_FILE}` = "". The executor prompt omits the "Your Phase File" and "Discipline Reminder" sections and replaces the closing line with the legacy-mode reminder (see `executor.md` Schema 1 fallback).
+    - In both cases, also pass: contract excerpt (relevant criteria), task `scope_paths`, `produces`/`consumes` contracts, in-scope markers, `{WORKTREE_PATH}`.
+12. **For each serial task** — dispatch executor in the main worktree after parallel tasks complete (or first, if wave is mostly serial); same placeholder rules as step 11
+13. **Wait for all dispatches in the wave** — collect `BLOCKED:<class>` returns, executor reports (with new `steps_completed[]` and `tracking_commits[]` fields), and any unhandled exceptions
 14. **On `BLOCKED`** — write `state.blocked{class,reason}`, halt, notify the founder (§8.3). Do not invent a path forward.
-15. **On executor success** — proceed to step 4 for each task
+15. **On executor success** — proceed to step 4 for each task. Schema 2 returns must include `tracking_commits[]`; cross-check those commits against `git log` to confirm the agent actually flipped `tracking.md` and not just claimed it did.
 
 ### 4. Review Each Task
-16. **Dispatch reviewer subagent per task** — read `evidence/reviews/<task-id>.md` for verdict; PASS/CHANGES
+16. **Dispatch reviewer subagent per task** — read `evidence/reviews/<task-id>.md` for verdict; PASS/CHANGES. **Schema 2 additional check:** the reviewer must cross-check the executor's `steps_completed[]` against `tracking.md`'s checked items for this task (and against the SHAs in `tracking_commits[]` via `git log`). A mismatch is `CHANGES` with a diff in the review.
 17. **On CHANGES** — increment `task.attempts`; if `attempts < retries_per_task`, return to step 11 for that task with the reviewer's diff; if exhausted, escalate (§8.2)
 18. **On PASS for all tasks in wave** — proceed to step 5
 
@@ -92,7 +98,18 @@ You MUST create a task for each of these items and complete them in order. On ev
 28. **`CANCEL` signal received** → checkpoint; flush partial work + discoveries to `backlog.json`; mark goal `CANCELLED` in registry; META-REVIEW is optional for CANCELLED goals — skip if no evidence was produced; KB UPDATE is also optional — skip for pure CANCELLED with no KB-relevant discoveries; DEBT HARVEST is **optional** — only run if source files were written before the CANCEL
 
 ### 8. Persist State
-29. **Update `state.json`** — stage, active_task, gates, score, budget ledger, blocked, checkpoints
+29. **Update `state.json`** — stage, active_task, gates, score, budget ledger, blocked, checkpoints, **and `plan` block**:
+    ```json
+    "plan": {
+      "schema_version": 2,
+      "path": ".loop/goals/<id>/plan/",
+      "tracking_commits": ["<sha>", "..."],
+      "phase_file_skipped_reason": null
+    }
+    ```
+    - `schema_version` is 2 for folder plans, 1 for legacy `plan.md`. Written once at plan-load (step 3) and read on restart to confirm the read path.
+    - `tracking_commits[]` accumulates the SHAs the executor returned in `tracking_commits[]`. On restart, `/loop` re-validates them against `git log` and against `tracking.md`'s checked items — a missing commit is `BLOCKED:TRACKING` and halts the wave.
+    - `phase_file_skipped_reason` is `null` for schema 2 and `"legacy_schema"` for schema 1 (executor prompts dropped the phase-file + tracking discipline sections).
 30. **Append to `journal.nav`** — one line per dispatch/verdict/checkpoint/budget event
 31. **Advance** — to next wave, or to terminal state (CLOSED / BLOCKED / CANCELLED)
 
@@ -216,7 +233,7 @@ Everything else advances automatically. The interruption protocol (PAUSE/REDIREC
 | `/goal` | Before `/loop`; RECONTRACT during | ACTIVE contract |
 | `/plan` | Between `/goal` and `/loop` (unless execution.style = serial-prototype-skip) | ACTIVE contract → DAG |
 | `/verify` | Every whole-contract check; on demand | ACTIVE contract, evidence bundle |
-| `executor.md` | Each dispatched task | task spec, scope_paths, produces/consumes, contract excerpt |
+| `executor.md` | Each dispatched task | task spec, scope_paths, produces/consumes, contract excerpt, **phase_file + tracking_file (schema 2)** |
 | `wave-analyzer.md` | Every wave construction | plan tasks with metadata |
 | META-REVIEW (in `/loop`) | After gate verdict (step 24a) | ACTIVE contract, OUTCOME evidence, four feedback loops |
 | DEBT HARVEST (in `/loop`) | Before META-REVIEW (step 24a-pre) | Source files with `ponytail:` markers |
