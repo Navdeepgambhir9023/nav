@@ -1,0 +1,48 @@
+{
+  "goal_id": "smoke-test-loop",
+  "stage": "CLOSED",
+  "active_task": null,
+  "waves": [
+    {
+      "wave": 0,
+      "tasks": [
+        "T1"
+      ],
+      "parallel": false,
+      "disjoint_check": "pass",
+      "topological_check": "pass"
+    }
+  ],
+  "plan": {
+    "schema_version": 2,
+    "path": ".loop/goals/smoke-test-loop/plan/",
+    "tracking_commits": [],
+    "phase_file_skipped_reason": null
+  },
+  "gates": {
+    "verify": "COMPLETE",
+    "kb_update": "COMPLETE",
+    "debt_harvest": "COMPLETE",
+    "meta_review": "COMPLETE"
+  },
+  "score": 1.0,
+  "budget_ledger": {
+    "tokens_remaining": 50000,
+    "loops_remaining": 10,
+    "retries_per_task_remaining": 2
+  },
+  "blocked": null,
+  "checkpoints": [
+    {
+      "label": "complete",
+      "ts": "2026-06-21T12:34:30+05:30",
+      "stage": "CLOSED",
+      "evidence": [
+        "evidence/verification.md",
+        "evidence/tests/smoke.txt"
+      ]
+    }
+  ],
+  "control": "NONE",
+  "last_updated": "2026-06-21T12:34:30+05:30"
+}

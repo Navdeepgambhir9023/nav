@@ -1,11 +1,11 @@
 {
-  "mistakes_count": 3,
-  "patterns_count": 1,
+  "mistakes_count": 4,
+  "patterns_count": 2,
   "rules_count": 2,
   "debt_count": 0,
-  "last_mistake_id": "M-003",
-  "last_pattern_id": "P-001",
+  "last_mistake_id": "M-004",
+  "last_pattern_id": "P-002",
   "last_rule_id": "R-002",
   "last_debt_id": null,
-  "last_updated": "2026-06-20T17:50:00+05:30"
+  "last_updated": "2026-06-21T12:34:00+05:30"
 }

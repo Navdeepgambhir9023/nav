@@ -39,3 +39,11 @@ Libraries, services, APIs. Note any version pins or constraints.
 
 For each non-obvious choice: what was decided, why, and what was
 rejected. Link to `decisions.md` for the full ADR record.
+## Imported 2026-06-21 from goal smoke-test-loop (step 24b)
+
+- **scripts/loop_smoke.py** — engine end-to-end smoke test. Prints
+  `engine smoke OK` and exits 0. Used as the canonical "does /loop
+  work?" verification command. Stdlib only.
+  - **Owns:** deterministic, mechanical evidence that the engine can
+    walk ACTIVE → COMPLETE on a 1-task goal.
+  - **Talks to:** nothing (standalone Python).

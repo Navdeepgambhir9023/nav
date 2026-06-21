@@ -1,0 +1,12 @@
+{"ts":"2026-06-21T12:30:00+05:30","event":"GOAL_STARTED","goal":"smoke-test-loop"}
+{"ts":"2026-06-21T12:30:05+05:30","event":"WAVE_ANALYZED","wave":0,"tasks":["T1"],"parallel":false,"disjoint_check":"pass","topological_check":"pass"}
+{"ts":"2026-06-21T12:30:10+05:30","event":"WAVE_DISPATCHED","wave":0,"tasks":["T1"],"worktree":"main"}
+{"ts":"2026-06-21T12:31:00+05:30","event":"TASK_EXECUTED","task":"T1","status":"DONE","steps_completed":[1,2,3,4],"tracking_commits":["1ffd64e","d1d0e65"],"diff_summary":"Files: scripts/loop_smoke.py (+2 LOC). 4 phase steps complete, all boxes flipped in tracking.md."}
+{"ts":"2026-06-21T12:31:05+05:30","event":"TRACKING_VERIFIED","task":"T1","expected_steps":4,"checked_steps":4,"tracking_commits":["1ffd64e","d1d0e65"],"cross_check":"pass"}
+{"ts":"2026-06-21T12:31:30+05:30","event":"MECHANICAL_VERIFICATION","command":"python3 scripts/loop_smoke.py","exit_code":0,"stdout_contains":"engine smoke OK","evidence":"evidence/tests/smoke.txt","verdict":"PASS"}
+{"ts":"2026-06-21T12:32:00+05:30","event":"VERIFIER_VERDICT","verdict":"COMPLETE","score":1.0,"confidence":0.99,"threshold":0.7,"mandatory_pass":1,"mandatory_total":1,"evidence":"evidence/verification.md"}
+{"ts":"2026-06-21T12:32:30+05:30","event":"KB_UPDATE_COMPLETED","files_updated":["kb/architecture.md"],"sections_added":1,"goal_id":"smoke-test-loop"}
+{"ts":"2026-06-21T12:33:00+05:30","event":"DEBT_HARVEST_COMPLETED","scanned":1,"new_entries":0,"already_tracked":0,"no_trigger":0,"goal_id":"smoke-test-loop"}
+{"ts":"2026-06-21T12:34:00+05:30","event":"META_REVIEW_COMPLETED","new_mistakes":1,"new_patterns":1,"new_rules":0,"appended":["M-004"],"patterns":["P-002"]}
+{"ts":"2026-06-21T12:34:30+05:30","event":"GOAL_CLOSED","goal":"smoke-test-loop","verdict":"COMPLETE","score":1.0,"checkpoint":"checkpoints/complete.json"}
+{"ts":"2026-06-21T12:34:35+05:30","event":"CHECKPOINT_WRITTEN","label":"complete","path":"checkpoints/complete.json"}
