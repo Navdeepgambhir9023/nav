@@ -61,3 +61,42 @@ validate the full engine, the smoke test must:
 **Action item:** Add a `tools/loop-smoke-multi-task.sh` that walks
 this 2-task pattern non-interactively. Until that exists, treat the
 1-task smoke as "gate path verified, executor path unverified."
+
+## P-003: Multi-task smoke is the executor's release gate
+
+**First observed:** loop-smoke-multi-task (2026-06-21)
+**Source mistake:** M-004, M-005
+
+P-002 said a 1-task smoke verifies the gate but not the executor's
+distributed discipline. The follow-on driver at
+`tools/loop-smoke-multi-task.sh` closes that gap by exercising:
+
+- 2 tasks with disjoint `scope_paths` and a `consumes` edge
+- real `git worktree add` worktree isolation per task (one
+  worktree per task, plus a tracking worktree so the engine
+  repo's main branch stays pristine)
+- the journal shape the engine's `/loop` produces — `WAVE_ANALYZED`
+  with `parallel: true` and 2 tasks, `WAVE_DISPATCHED` with 2
+  distinct worktree paths, `TASK_EXECUTED` with `steps_completed[]`
+  and `tracking_commits[]` for each task. (The driver produces
+  the journal directly — the subagent mechanism that produces
+  these events in production is a separate concern; see M-005's
+  "Scope honesty" note.)
+- a journal that the fixture `tools/test_smoke_driver.sh`
+  asserts 3 invariants against, and the script re-runs cleanly
+  twice in a row (idempotent — second run produces the same
+  green journal, no leftover worktrees or branches).
+
+**Implication for engine validation:** Before any release of /loop
+that touches the executor's parallel path, run
+`bash tools/loop-smoke-multi-task.sh`. If the 3 invariants
+don't pass, the executor's distributed discipline has regressed.
+
+**Affected goals:** loop-smoke-multi-task (predicted and observed).
+
+**Action item:** Add the smoke driver to the engine's pre-release
+checklist. Until that's done, run it manually after any change to
+`skills/loop/executor.md`, `skills/loop/wave-analyzer.md`, or
+`skills/loop/SKILL.md`. The subagent-mechanism follow-on (a real
+`claude` invocation per task) is a separate concern tracked in
+M-005's fix section.
