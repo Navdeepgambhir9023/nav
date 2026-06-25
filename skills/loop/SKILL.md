@@ -54,6 +54,21 @@ Two ways the engine lies about progress: it keeps iterating after the bar is met
 7. **Gate** — `COMPLETE` → checkpoint → approvals → CLOSE; `INCOMPLETE`/`UNVERIFIED` → remediation bounded by `retries_per_task`; bounded budget exhaustion → ESCALATED
 8. **Persist state** — update `state.json`, append `journal.nav`, advance wave/task pointers
 
+## Journal event vocabulary
+
+This is the **AUTHORITATIVE enum** for all `journal.nav` emitters. Any emitter using a different vocabulary must be updated to match. The 8 canonical events in lifecycle order:
+
+| Event | Payload Schema |
+|-------|----------------|
+| `GOAL_STARTED` | `{event, goal, ts, note?}` |
+| `WAVE_ANALYZED` | `{event, wave, tasks[], parallel, disjoint_check, topological_check, ts}` |
+| `WAVE_DISPATCHED` | `{event, wave, tasks[], worktrees[], mode, ts}` |
+| `TASK_EXECUTED` | `{event, task, status, steps_completed[], tracking_commits[], diff_summary, ts}` |
+| `TRACKING_VERIFIED` | `{event, task, expected_steps, checked_steps, cross_check, ts}` |
+| `MECHANICAL_VERIFICATION` | `{event, command, exit_code, verdict, ts}` |
+| `VERIFIER_VERDICT` | `{event, verdict, score, confidence, ts}` |
+| `GOAL_CLOSED` | `{event, goal, verdict, score?, ts}` |
+
 ## Checklist
 
 You MUST create a task for each of these items and complete them in order. On every restart, resume from the last persisted state.
