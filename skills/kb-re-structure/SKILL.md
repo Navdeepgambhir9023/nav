@@ -1,6 +1,9 @@
 ---
 name: kb-re-structure
 description: Use when the founder has dumped free-form notes (Markdown, text, or pasted prose) into a folder and wants them reorganized into the canonical `kb/` structure (product / architecture / rules / glossary / decisions). Reads the dumped files, classifies each chunk, and writes them into the right `kb/*.md` file. Idempotent — re-running merges new content without overwriting existing curated sections.
+version: 1
+tags: [kb, restructure]
+entrypoints: [kb_restructure]
 ---
 
 # /kb-re-structure — Organize Dumped Notes into the KB
