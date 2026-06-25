@@ -173,57 +173,38 @@ Run the planning-boundary drift check before handing off to `/loop`. A drift bet
 40. **Update `state.json`** — `plan_status: APPROVED`, `stage: PLAN_COMPLETE`, `plan.path = ".loop/goals/<id>/plan"`, `plan.schema = 2`
 41. **Hand off to `/loop`** — do NOT auto-start; `/loop` is invoked by the founder or by the engine's next-tick logic
 
-## Process Flow
-```dot
-digraph plan_skill {
-    "Active goal + ACTIVE contract?" [shape=diamond];
-    "HALT: run /goal or RECONTRACT first" [shape=box];
-    "Legacy plan.md present?" [shape=diamond];
-    "Run migrate-single-file-plan.sh" [shape=box];
-    "Scope + global rules check" [shape=box];
-    "Load contract + memory + KB rules" [shape=box];
-    "Decompose into tasks with metadata" [shape=box];
-    "All mandatory criteria covered?" [shape=diamond];
-    "Uncovered → refine tasks (back to decompose)" [shape=box];
-    "Cycle-free? Scope-disjoint for parallel?" [shape=diamond];
-    "Structural defect → refine" [shape=box];
-    "Group tasks into phases (max 10)" [shape=box];
-    "Write phase files (TDD / non-TDD steps)" [shape=box];
-    "Write 00-overview.md + tracking.md" [shape=box];
-    "Self-review (R-001..R-004, no placeholders)" [shape=box];
-    "All checks pass?" [shape=diamond];
-    "Architecture approval required by profile?" [shape=diamond];
-    "Present plan → founder approval" [shape=box];
-    "Rejected → refine" [shape=box];
-    "Atomic commit + state.json update" [shape=box];
-    "Hand off to /loop" [shape=doublecircle];
+## Populate architecture_intent
 
-    "Active goal + ACTIVE contract?" -> "HALT: run /goal or RECONTRACT first" [label="no"];
-    "Active goal + ACTIVE contract?" -> "Legacy plan.md present?" [label="yes"];
-    "Legacy plan.md present?" -> "Run migrate-single-file-plan.sh" [label="yes"];
-    "Legacy plan.md present?" -> "Scope + global rules check" [label="no"];
-    "Run migrate-single-file-plan.sh" -> "Scope + global rules check";
-    "Scope + global rules check" -> "Load contract + memory + KB rules";
-    "Load contract + memory + KB rules" -> "Decompose into tasks with metadata";
-    "Decompose into tasks with metadata" -> "All mandatory criteria covered?";
-    "All mandatory criteria covered?" -> "Uncovered → refine tasks (back to decompose)" [label="no"];
-    "All mandatory criteria covered?" -> "Cycle-free? Scope-disjoint for parallel?" [label="yes"];
-    "Cycle-free? Scope-disjoint for parallel?" -> "Structural defect → refine" [label="no"];
-    "Cycle-free? Scope-disjoint for parallel?" -> "Group tasks into phases (max 10)" [label="yes"];
-    "Group tasks into phases (max 10)" -> "Write phase files (TDD / non-TDD steps)";
-    "Write phase files (TDD / non-TDD steps)" -> "Write 00-overview.md + tracking.md";
-    "Write 00-overview.md + tracking.md" -> "Self-review (R-001..R-004, no placeholders)";
-    "Self-review (R-001..R-004, no placeholders)" -> "All checks pass?" [label="no → refine"];
-    "All checks pass?" -> "Self-review (R-001..R-004, no placeholders)" [label="no"];
-    "All checks pass?" -> "Architecture approval required by profile?" [label="yes"];
-    "Architecture approval required by profile?" -> "Present plan → founder approval" [label="yes"];
-    "Architecture approval required by profile?" -> "Atomic commit + state.json update" [label="no"];
-    "Present plan → founder approval" -> "Rejected → refine" [label="rejected"];
-    "Present plan → founder approval" -> "Atomic commit + state.json update" [label="approved"];
-    "Rejected → refine" -> "Decompose into tasks with metadata";
-    "Atomic commit + state.json update" -> "Hand off to /loop";
-}
+After decomposing the contract into tasks (step 14) but before grouping into phases and emitting the DAG (steps 21–30), wire each task to the **Architecture Taste Layer** if a pack exists for the contract's `framework`:
+
+1. **Read the framework field.** The contract's `framework` string (set in `DATA_CONTRACT.md` during `/goal`) names the architecture pack family (e.g. `nextjs`, `react`, `python`, `langchain`).
+2. **Load the pack.** Read `kb/architecture-packs/<framework>.md`. If the file does not exist, append a `nav:` debt entry (`echo "...framework=<framework> pack missing..." >> .loop/memory/debt.nav`) and continue — emit plans without `architecture_intent` for this goal.
+3. **Emit `architecture_intent` per task.** For every task, decide `applies` by matching the task's `scope_paths[]` against the pack's `applies_to` globs. Copy the pack's `Allowed patterns` and `Forbidden patterns` summaries into the YAML shape below and include it in the task's frontmatter entry in `00-overview.md`:
+
+```yaml
+- id: <task-id>
+  architecture_intent:
+    framework: <framework-name>
+    pack_path: kb/architecture-packs/<framework>.md
+    applies: <true|false>
+    patterns_to_follow: [<list of allowed-pattern names from the pack>]
+    patterns_to_avoid: [<list of forbidden-pattern names from the pack>]
 ```
+
+Tasks whose `scope_paths` fall outside the pack's `applies_to` globs (e.g. doc rewrites, config changes, KB updates) get `applies: false` with empty `patterns_to_follow` / `patterns_to_avoid` lists — the field is still emitted so executors and `/verify` know the planner considered the pack. The Phase 4 rubric (`skills/verify/rubric.md`) reads these lists at gate-time.
+
+## Process Flow (summary)
+
+The full dot graph (50+ lines) is omitted here — it mirrors the "Process Summary" steps 1–11 above and the numbered checklist (steps 1–41). The shape is:
+
+```
+load contract → load memory+KB → decompose → map criteria → group phases
+  → write phase files → write 00-overview.md + tracking.md
+  → self-review (R-001..R-004) → drift check → architecture approval (if required)
+  → atomic commit + state.json → hand off to /loop
+```
+
+Decision diamonds (halls/refines): active contract, legacy plan, criteria coverage, cycle/scope-disjoint, all-checks-pass, approval-required. Any "no" loops back to the previous step.
 
 **The terminal state is handing off to `/loop`.** Do NOT invoke any executor or begin work. The plan folder is a deliverable; the engine is `/loop`.
 
