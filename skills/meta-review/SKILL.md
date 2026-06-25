@@ -1,6 +1,9 @@
 ---
 name: meta-review
 description: Use after a goal CLOSEs (COMPLETE, INCOMPLETE, BLOCKED, CANCELLED) to distill session mistakes into reusable patterns and rules. Owns writes to .loop/memory/. Triggered inline by /loop at goal CLOSE — not invoked manually except for retroactive meta-review of older goals.
+version: 1
+tags: [memory, review]
+entrypoints: [meta_review]
 ---
 
 # Memory — META-REVIEW (Stage S16)
