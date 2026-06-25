@@ -1,6 +1,18 @@
 ---
 name: verify
 description: Use when about to claim a goal complete, before CLOSE, or when independently re-checking whether a contract is satisfied. Runs the verifier subagent against contract.json, judges each criterion against its declared verification method and confidence threshold, and blocks closure if mandatory criteria are unmet or unverified.
+license: Proprietary
+compatibility: claude-code (primary), agentskills.io-compliant harnesses (e.g. codex). Requires git, jq, python3.
+metadata:
+  version: 1
+  author: nav
+  tags:
+    - verify
+    - gate
+    - proof
+  entrypoints:
+    - verify_goal
+allowed-tools: Read Write Edit Bash Grep Glob Agent
 ---
 
 ## Before You Start — Read Memory
