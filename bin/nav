@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# bin/nav — the `nav` CLI dispatcher.
+#
+# Thin shim. Each subcommand delegates to a sibling tool or to the headless
+# `claude -p ...` invocation pattern that drives the /loop and /verify
+# slash-commands. No business logic lives here.
+#
+# Usage:
+#   nav run <goal-id>     headless /loop <goal-id>  (claude -p ... /loop ...)
+#   nav doctor            delegate to bin/nav-doctor
+#   nav update <verb>     delegate to bin/nav-update (verb: check|apply|rollback|dismiss)
+#   nav verify <goal-id>  headless /verify <goal-id>
+#   nav help              print this message
+#
+# Exit codes:
+#   0   success (or skip / help)
+#   1   unknown subcommand or missing argument
+#   2   delegated tool not found
+#   3   delegated tool failed (its exit code is preserved)
+
+set -euo pipefail
+
+readonly NAV_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+readonly NAV_BIN="${NAV_ROOT}/bin"
+
+log() { printf '[nav] %s\n' "$*"; }
+err() { printf '[nav] ERR: %s\n' "$*" >&2; }
+
+usage() {
+  cat <<'USAGE'
+nav — CLI dispatcher for the Nav engine
+
+Usage:
+  nav run <goal-id>        Headless: invoke /loop <goal-id>
+  nav doctor               Run bin/nav-doctor
+  nav update <verb>        Run bin/nav-update <verb>
+                           verb: check | apply | rollback | dismiss
+  nav verify <goal-id>     Headless: invoke /verify <goal-id>
+  nav help                 Show this message
+
+Exit codes:
+  0   success (or skip / help)
+  1   unknown subcommand or missing argument
+  2   delegated tool not found
+  3   delegated tool failed
+USAGE
+}
+
+# Headless slash-command invocation. Mirrors the pattern in
+# tools/loop-smoke-headless.sh and scripts/loop_smoke.py. The schema is the
+# journal event vocabulary documented in `.loop/goals/<id>/journal.nav`.
+SCHEMA='{"type":"object","required":["event","ts"],"properties":{"event":{"type":"string","enum":["GOAL_STARTED","WAVE_DISPATCHED","TASK_EXECUTED","TASK_REVIEWED","WAVE_COMPLETED","GOAL_CLOSED","MECHANICAL_VERIFY","VERIFIER_ADJUDICATED"]},"ts":{"type":"string"},"goal":{"type":"string"},"wave":{"type":"integer"},"task":{"type":"string"},"verdict":{"type":"string"}}}'
+
+require_claude() {
+  if ! command -v claude >/dev/null 2>&1; then
+    err "the \`claude\` binary is not on PATH"
+    err "the headless /loop and /verify paths require a Claude Code subscription"
+    err "install it, or invoke the slash-commands directly from inside Claude Code"
+    exit 2
+  fi
+}
+
+require_goal_id() {
+  if [[ -z "${1:-}" ]]; then
+    err "missing <goal-id>"
+    usage >&2
+    exit 1
+  fi
+}
+
+run_goal() {
+  require_goal_id "${1:-}"
+  require_claude
+  local goal_id="$1"
+  log "run: headless /loop ${goal_id}"
+  exec claude -p --bare --output-format stream-json \
+    --json-schema "$SCHEMA" "/loop ${goal_id}"
+}
+
+verify_goal() {
+  require_goal_id "${1:-}"
+  require_claude
+  local goal_id="$1"
+  log "verify: headless /verify ${goal_id}"
+  exec claude -p --bare --output-format stream-json \
+    --json-schema "$SCHEMA" "/verify ${goal_id}"
+}
+
+dispatch_sibling() {
+  local tool_name="$1"
+  shift
+  local tool_path="${NAV_BIN}/${tool_name}"
+  if [[ ! -x "$tool_path" ]]; then
+    err "delegated tool not found or not executable: ${tool_path}"
+    err "expected bin/${tool_name} alongside this dispatcher"
+    exit 2
+  fi
+  log "dispatch: ${tool_name} $*"
+  "$tool_path" "$@"
+}
+
+case "${1:-help}" in
+  run)
+    shift
+    run_goal "${1:-}"
+    ;;
+  doctor)
+    shift
+    dispatch_sibling nav-doctor "$@"
+    ;;
+  update)
+    shift
+    if [[ -z "${1:-}" ]]; then
+      err "update needs a verb: check | apply | rollback | dismiss"
+      usage >&2
+      exit 1
+    fi
+    dispatch_sibling nav-update "$@"
+    ;;
+  verify)
+    shift
+    verify_goal "${1:-}"
+    ;;
+  help|-h|--help)
+    usage
+    ;;
+  *)
+    err "unknown subcommand: ${1:-}"
+    usage >&2
+    exit 1
+    ;;
+esac
