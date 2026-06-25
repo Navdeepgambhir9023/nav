@@ -8,6 +8,9 @@ description: >
   shortcuts", "debt ledger", or "what did we mark to do later". One-shot
   report, idempotent re-run (won't re-append entries that already exist
   for the same file:line).
+version: 1
+tags: [memory, harvest]
+entrypoints: [debt_harvest]
 ---
 
 # /debt — Harvest `nav:` Shortcuts Into the Ledger
