@@ -156,6 +156,15 @@ Run the checklist in `00-overview.md` now. Every box must be checkable. If any b
 - [ ] Each task's `approach` is concrete enough that an executor with zero codebase context can find the entry points
 - [ ] `tracking.md` has exactly one `- [ ]` per step, no `- [x]`s, max 3 levels of nesting
 
+### 10b. Drift Check
+Run the planning-boundary drift check before handing off to `/loop`. A drift between the contract and the plan folder — or a scope-path edit the plan does not anticipate — must be caught here, not by `/loop`'s executor.
+
+1. **Run** `python3 tools/drift_check.py <goal_dir>` (where `<goal_dir>` is `.loop/goals/<id>`). Exit codes: `0` clean, `1` script error, `2` drift detected (stderr names the offending `file:line`).
+2. **Exit 0** → proceed to "11. Hand Off".
+3. **Exit 2** → HALT. Surface the drift to the founder with the `file:line`, and propose `RECONTRACT` (return to `/goal`), plan amend (fix in place and re-run), or upstream rollback (revert the offending change and re-run). Do not hand off a drifting plan.
+4. **Exit 1** → fix the script error and re-run.
+5. **Prototype skip** — if the active profile is `prototype` AND the contract has ≤3 acceptance criteria AND the founder approved inline-execution at intake, the drift check may be skipped. Log the skip to `journal.nav` with reason `prototype_skip`.
+6. **Journal event** — append `DRIFT_CHECK_PASSED` or `DRIFT_CHECK_FAILED` to `<goal_dir>/journal.nav` (NDJSON: `{"ts": ..., "goal": "<id>", "event": ..., "detail": "<exit_code or skip_reason>"}`) before the handoff commit.
 ### 11. Hand Off
 
 39. **Atomic commit** — the entire plan folder + state update in one commit. Commit message includes the goal id and the task count.
