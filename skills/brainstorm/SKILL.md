@@ -1,22 +1,6 @@
-<!-- nav:brainstorm-header -->
-
-This skill runs **inside the Nav engine**. Three things bind it to the engine:
-
-- **(a) Engine memory layer** — every brainstorm outcome is recorded under `.loop/memory/` (the engine's scar-tissue layer: `rules.md`, `mistakes.nav`, `patterns.md`). On each subsequent `/plan` and `/loop` wave, the engine consults this layer; a brainstorm that violates a rule here will be flagged.
-- **(b) Drift check (Slice 1)** — before this skill's spec output is allowed to advance, the drift check runs against `.loop/goals/<goal-id>/contract.json` to confirm scope has not moved between brainstorm and `/goal` intake. If the spec drifts, the gate refuses to advance.
-- **(c) Post-brainstorm path in Nav** — once this skill hands off an approved spec, the engine moves through the standard Nav pipeline:
-
-  `brainstorm → /goal (write contract) → /plan (decompose to wave folder) → /loop (execute waves) → /verify (whole-contract gate) → meta-review (engine memory close) → /kb-re-structure (if KB content was invented during brainstorm)`
-
-  Specifically: **do NOT invoke `superpowers:writing-plans` after this skill.** Hand the approved spec to `/goal` (if no contract yet) or `/plan` (if the contract is ACTIVE). `/plan` writes the spec-contract-plan triumvirate; `/loop` is the only executor allowed to read the resulting phase files.
-
-The procedure below is verbatim from superpowers (`/tmp/superpowers-brainstorming-SKILL.md`, SHA `583b3b1f`). Nav changes are limited to: this header, the `docs/nd/brainstorming/specs/` output path, and the handoff target in step 9 (`/plan` instead of `superpowers:architecture`/`superpowers:writing-plans`). Do not edit the procedure body without updating the engine's memory layer.
-
-<!-- /nav:brainstorm-header -->
-
 ---
-name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design before implementation."
+name: brainstorm
+description: "Use this before any creative work — creating features, building components, adding functionality, or modifying behavior. Explores user intent, requirements and design through structured Q&A and iterative presentation before any implementation begins. The harness plan mode assumes things; this skill surfaces and validates the unknowns."
 ---
 
 # Brainstorming Ideas Into Designs
@@ -26,46 +10,32 @@ Help turn ideas into fully formed designs and specs through natural collaborativ
 Start by understanding the current project context, then ask questions one at a time to refine the idea. Once you understand what you're building, present the design and get user approval.
 
 <HARD-GATE>
-CRITICAL CONSTRAINTS (Must follow):
-- Do NOT invoke any implementation skill, write any code, scaffold any project, or take any implementation action until you have presented a design and the user has approved it. This applies to EVERY project regardless of perceived simplicity.
+Do NOT invoke any implementation skill, write any code, scaffold any project, or take any implementation action until you have presented a design and the user has approved it. This applies to EVERY project regardless of perceived simplicity.
 </HARD-GATE>
 
 ## Anti-Pattern: "This Is Too Simple To Need A Design"
 
-Every project goes through this process. A todo list, a single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The design can be short (2-3 sentences for truly simple projects), but you MUST present it and get approval.
-
-## Process Summary
-
-1. **Context & Discovery** (Understand the current state and clarify requirements)
-2. **Options & Design** (Propose approaches and agree on a design)
-3. **Documentation & Review** (Write the spec, self-review, and get user approval)
+Every project goes through this process. A todo list, a single-function utility, a config change — all of them. "Simple" projects are where unexamined assumptions cause the most wasted work. The design can be short (a few sentences for truly simple projects), but you MUST present it and get approval.
 
 ## Checklist
 
 You MUST create a task for each of these items and complete them in order:
 
-### 1. Context & Discovery
 1. **Explore project context** — check files, docs, recent commits
-2. **Offer visual companion** (if topic will involve visual questions) — this is its own message, not combined with a clarifying question. See the Visual Companion section below.
+2. **Offer the visual companion just-in-time** — NOT upfront. The first time a question would genuinely be clearer shown than described, offer it then (its own message); on approval its browser tab opens for you. If no visual question ever arises, never offer it. See the Visual Companion section below.
 3. **Ask clarifying questions** — one at a time, understand purpose/constraints/success criteria
-
-### 2. Options & Design
 4. **Propose 2-3 approaches** — with trade-offs and your recommendation
 5. **Present design** — in sections scaled to their complexity, get user approval after each section
-
-### 3. Documentation & Review
-6. **Write design doc** — save to `docs/nd/brainstorming/specs/Full Day & Date(for eg. Monday-March-18-2026 note. Do not keep spaces in dates use "-")-<topic>-design.md` and commit
+6. **Write design doc** — save to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` and commit
 7. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
 8. **User reviews written spec** — ask user to review the spec file before proceeding
-9. **Transition to /goal or /plan** — once the spec is approved, invoke `/goal` (if no ACTIVE contract yet) to write the contract, then `/plan` to decompose it into the wave folder. `/plan` writes the spec-contract-plan triumvirate that `/loop` reads.
+9. **Transition to implementation** — invoke writing-plans skill to create implementation plan
 
 ## Process Flow
 
 ```dot
 digraph brainstorming {
     "Explore project context" [shape=box];
-    "Visual questions ahead?" [shape=diamond];
-    "Offer Visual Companion\n(own message, no other content)" [shape=box];
     "Ask clarifying questions" [shape=box];
     "Propose 2-3 approaches" [shape=box];
     "Present design sections" [shape=box];
@@ -73,12 +43,9 @@ digraph brainstorming {
     "Write design doc" [shape=box];
     "Spec self-review\n(fix inline)" [shape=box];
     "User reviews spec?" [shape=diamond];
-    "Invoke /goal (contract)" [shape=doublecircle];
+    "Invoke writing-plans skill" [shape=doublecircle];
 
-    "Explore project context" -> "Visual questions ahead?";
-    "Visual questions ahead?" -> "Offer Visual Companion\n(own message, no other content)" [label="yes"];
-    "Visual questions ahead?" -> "Ask clarifying questions" [label="no"];
-    "Offer Visual Companion\n(own message, no other content)" -> "Ask clarifying questions";
+    "Explore project context" -> "Ask clarifying questions";
     "Ask clarifying questions" -> "Propose 2-3 approaches";
     "Propose 2-3 approaches" -> "Present design sections";
     "Present design sections" -> "User approves design?";
@@ -87,17 +54,11 @@ digraph brainstorming {
     "Write design doc" -> "Spec self-review\n(fix inline)";
     "Spec self-review\n(fix inline)" -> "User reviews spec?";
     "User reviews spec?" -> "Write design doc" [label="changes requested"];
-    "User reviews spec?" -> "Invoke /goal (contract)" [label="approved"];
+    "User reviews spec?" -> "Invoke writing-plans skill" [label="approved"];
 }
 ```
 
-**The terminal state is invoking `/goal`** (which then feeds `/plan` and `/loop`). Do NOT invoke frontend-design, mcp-builder, writing-plans, or any other implementation skill directly from brainstorming. The workflow is:
-
-```
-Brainstorming → /goal (contract) → /plan (wave folder) → /loop (execute) → /verify (gate) → meta-review
-```
-
-After brainstorming approves the design, invoke `/goal` to capture it as an ACTIVE contract. `/plan` then decomposes the contract into the wave folder that `/loop` reads. Do NOT skip `/goal` and hand the spec straight to an implementation skill — the engine requires every plan to trace back to a contract.
+**The terminal state is invoking writing-plans.** Do NOT invoke frontend-design, mcp-builder, or any other implementation skill. The ONLY skill you invoke after brainstorming is writing-plans.
 
 ## The Process
 
@@ -105,7 +66,7 @@ After brainstorming approves the design, invoke `/goal` to capture it as an ACTI
 
 - Check out the current project state first (files, docs, recent commits)
 - Before asking detailed questions, assess scope: if the request describes multiple independent subsystems (e.g., "build a platform with chat, file storage, billing, and analytics"), flag this immediately. Don't spend questions refining details of a project that needs to be decomposed first.
-- If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → contract → plan → implementation cycle.
+- If the project is too large for a single spec, help the user decompose into sub-projects: what are the independent pieces, how do they relate, what order should they be built? Then brainstorm the first sub-project through the normal design flow. Each sub-project gets its own spec → plan → implementation cycle.
 - For appropriately-scoped projects, ask questions one at a time to refine the idea
 - Prefer multiple choice questions when possible, but open-ended is fine too
 - Only one question per message - if a topic needs more exploration, break it into multiple questions
@@ -142,9 +103,8 @@ After brainstorming approves the design, invoke `/goal` to capture it as an ACTI
 
 **Documentation:**
 
-- Write the validated design (spec) to `docs/nd/brainstorming/specs/Full Day & Date(for eg. Monday-March-18-2026 note. Do not keep spaces in dates use "-")-<topic>-design.md`
+- Write the validated design (spec) to `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`
   - (User preferences for spec location override this default)
-  - The spec scaffold template is at `skills/brainstorm/templates/spec-scaffold.md`
 - Use elements-of-style:writing-clearly-and-concisely skill if available
 - Commit the design document to git
 
@@ -161,24 +121,14 @@ Fix any issues inline. No need to re-review — just fix and move on.
 **User Review Gate:**
 After the spec review loop passes, ask the user to review the written spec before proceeding:
 
-> "Spec written and committed to `<path>`. Please review it and let me know if you want to make any changes before we move into contract intake."
+> "Spec written and committed to `<path>`. Please review it and let me know if you want to make any changes before we start writing out the implementation plan."
 
 Wait for the user's response. If they request changes, make them and re-run the spec review loop. Only proceed once the user approves.
 
 **Implementation:**
 
-After the spec is approved, the workflow in Nav is:
-
-```
-Brainstorming → /goal (contract) → /plan (wave folder) → /loop (execute) → /verify (gate) → meta-review
-```
-
-1. **Invoke `/goal`** — Pass the approved spec to `/goal` so it can write `contract.json` (mandatory criteria, scope_paths, acceptance gates). If a contract already exists, skip to step 2.
-2. **`/plan` writes the wave folder** — `/plan` decomposes the contract into `.loop/goals/<goal-id>/plan/` with phase files. The plan is what `/loop` reads; the spec is what the plan traces back to.
-3. **Human approves the plan** — `/plan`'s self-review surfaces uncovered criteria and vague acceptance before the founder signs off.
-4. **`/loop` is the only executor** — `/loop` dispatches waves from the phase files; the spec from this skill is a *read-only input* to `/plan`, not an implementation surface.
-
-**Do NOT invoke `superpowers:writing-plans` directly after brainstorming.** The Nav pipeline is `/goal` → `/plan` → `/loop` → `/verify` → meta-review. The human (founder) must approve the contract and the plan before any executor runs.
+- Invoke the writing-plans skill to create a detailed implementation plan
+- Do NOT invoke any other skill. writing-plans is the next step.
 
 ## Key Principles
 
@@ -193,10 +143,10 @@ Brainstorming → /goal (contract) → /plan (wave folder) → /loop (execute) �
 
 A browser-based companion for showing mockups, diagrams, and visual options during brainstorming. Available as a tool — not a mode. Accepting the companion means it's available for questions that benefit from visual treatment; it does NOT mean every question goes through the browser.
 
-**Offering the companion:** When you anticipate that upcoming questions will involve visual content (mockups, layouts, diagrams), offer it once for consent:
-> "Some of what we're working on might be easier to explain if I can show it to you in a web browser. I can put together mockups, diagrams, comparisons, and other visuals as we go. This feature is still new and can be token-intensive. Want to try it? (Requires opening a local URL)"
+**Offering the companion (just-in-time):** Do NOT offer it upfront. Wait until a question would genuinely be clearer shown than told — a real mockup / layout / diagram question, not merely a UI *topic*. The first time that happens, offer it then, as its own message:
+> "This next part might be easier if I show you — I can put together mockups, diagrams, and comparisons in a browser tab as we go. It's still new and can be token-intensive. Want me to? I'll open it for you."
 
-**This offer MUST be its own message.** Do not combine it with clarifying questions, context summaries, or any other content. The message should contain ONLY the offer above and nothing else. Wait for the user's response before continuing. If they decline, proceed with text-only brainstorming.
+**This offer MUST be its own message.** Only the offer — no clarifying question, summary, or other content. Wait for the user's response. If they accept, start the server with `--open` so their browser opens to the first screen automatically. If they decline, continue text-only and don't offer again unless they raise it.
 
 **Per-question decision:** Even after the user accepts, decide FOR EACH QUESTION whether to use the browser or the terminal. The test: **would the user understand this better by seeing it than reading it?**
 
@@ -207,3 +157,9 @@ A question about a UI topic is not automatically a visual question. "What does p
 
 If they agree to the companion, read the detailed guide before proceeding:
 `skills/brainstorming/visual-companion.md`
+
+## Nav-Specific Notes
+
+- The spec lives at `docs/nd/specifications/<Day-Month-DD-YYYY>-<topic>-design.md` (engine-internal per spec §1.1).
+- Profile-level `brainstorm.skip_for_prototype: true` permits skipping for prototype mode only.
+- Self-review checklist must produce zero placeholders before handoff to `/architecture`.
