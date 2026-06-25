@@ -20,6 +20,38 @@
     {
       "name": "brainstorm",
       "path": "skills/brainstorm/SKILL.md"
+    },
+    {
+      "name": "goal",
+      "path": "skills/goal/SKILL.md"
+    },
+    {
+      "name": "plan",
+      "path": "skills/plan/SKILL.md"
+    },
+    {
+      "name": "loop",
+      "path": "skills/loop/SKILL.md"
+    },
+    {
+      "name": "verify",
+      "path": "skills/verify/SKILL.md"
+    },
+    {
+      "name": "kb-init",
+      "path": "skills/kb-init/SKILL.md"
+    },
+    {
+      "name": "kb-re-structure",
+      "path": "skills/kb-re-structure/SKILL.md"
+    },
+    {
+      "name": "debt",
+      "path": "skills/debt/SKILL.md"
+    },
+    {
+      "name": "meta-review",
+      "path": "skills/meta-review/SKILL.md"
     }
   ]
 }
