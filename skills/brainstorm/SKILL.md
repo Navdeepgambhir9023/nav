@@ -144,6 +144,7 @@ After brainstorming approves the design, invoke `/goal` to capture it as an ACTI
 
 - Write the validated design (spec) to `docs/nd/brainstorming/specs/Full Day & Date(for eg. Monday-March-18-2026 note. Do not keep spaces in dates use "-")-<topic>-design.md`
   - (User preferences for spec location override this default)
+  - The spec scaffold template is at `skills/brainstorm/templates/spec-scaffold.md`
 - Use elements-of-style:writing-clearly-and-concisely skill if available
 - Commit the design document to git
 
