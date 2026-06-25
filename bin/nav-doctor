@@ -1,0 +1,241 @@
+#!/usr/bin/env bash
+# bin/nav-doctor — install-surface integrity check + drift detection.
+#
+# Runs four checks against the active Nav repo (defaults to cwd):
+#   1. System files present     — DATA_CONTRACT.md System class
+#   2. User files writable      — DATA_CONTRACT.md User class
+#   3. Engine-internal absent   — defensive; opt-in via NAV_DOCTOR_STRICT=1
+#   4. Drift check              — python3 tools/drift_check.py for active goal
+#
+# Exit codes:
+#   0  — all checks passed (or were skipped appropriately)
+#   1  — one or more checks failed
+#   2  — usage / configuration error
+#
+# Usage:
+#   bin/nav-doctor [REPO_ROOT]
+#   NAV_DOCTOR_STRICT=1 bin/nav-doctor [REPO_ROOT]
+
+set -uo pipefail
+
+REPO_ROOT="${1:-$(pwd)}"
+
+# Resolve to absolute path without requiring `realpath` (macOS lacks it).
+case "$REPO_ROOT" in
+  /*) ;;
+  *)  REPO_ROOT="$(cd "$REPO_ROOT" && pwd)" ;;
+esac
+
+if [[ ! -d "$REPO_ROOT" ]]; then
+  echo "error: repo root not found: $REPO_ROOT" >&2
+  exit 2
+fi
+
+cd "$REPO_ROOT"
+
+# --- Tally ---------------------------------------------------------------
+PASS_COUNT=0
+FAIL_COUNT=0
+SKIP_COUNT=0
+ISSUES=()
+
+note_pass() { echo "PASS  $*"; PASS_COUNT=$((PASS_COUNT + 1)); }
+note_fail() { echo "FAIL  $*"; ISSUES+=("$*"); FAIL_COUNT=$((FAIL_COUNT + 1)); }
+note_skip() { echo "SKIP  $*"; SKIP_COUNT=$((SKIP_COUNT + 1)); }
+
+# --- Helpers ------------------------------------------------------------
+# glob_exists PATTERN — return 0 if any match exists (file or dir), else 1.
+glob_exists() {
+  local pattern="$1"
+  # `compgen -G` returns non-zero on no match; expand and test count.
+  # shellcheck disable=SC2207
+  local matches=( $pattern )
+  (( ${#matches[@]} > 0 ))
+}
+
+# --- Check 1: System files present --------------------------------------
+# Per DATA_CONTRACT.md "System" section. Each entry is either a literal
+# file path or a glob. Verifies the shipped install surface is intact.
+check_system_present() {
+  local patterns=(
+    ".claude-plugin/plugin.json"
+    ".claude-plugin/marketplace.json"
+    "skills/brainstorm/SKILL.md"
+    "skills/goal/SKILL.md"
+    "skills/plan/SKILL.md"
+    "skills/loop/SKILL.md"
+    "skills/verify/SKILL.md"
+    "skills/meta-review/SKILL.md"
+    "skills/kb-init/SKILL.md"
+    "skills/kb-re-structure/SKILL.md"
+    "skills/debt/SKILL.md"
+    "skills/_adapters/claude-code/README.md"
+    ".claude/hooks/pretool-memory-check.sh"
+    ".claude/settings.json"
+    "kb/rules.md"
+    "kb/principles.md"
+    "tools/drift_check.py"
+    "tools/_drift_helpers.py"
+    "tools/__init__.py"
+    "README.md"
+    "CLAUDE.md"
+    "DATA_CONTRACT.md"
+  )
+  local missing=()
+  for p in "${patterns[@]}"; do
+    if ! glob_exists "$p"; then
+      missing+=("$p")
+    fi
+  done
+  if (( ${#missing[@]} == 0 )); then
+    note_pass "system_files_present (${#patterns[@]} entries)"
+  else
+    note_fail "system_files_present — missing: ${missing[*]}"
+  fi
+}
+
+# --- Check 2: User files writable ---------------------------------------
+# Per DATA_CONTRACT.md "User" section. Verifies the dirs the user/runtime
+# writes into are writable. We test directories (not files) because in a
+# fresh install the files may not exist yet — the agent creates them.
+check_user_writable() {
+  local dirs=(
+    "kb"
+    ".loop/memory"
+    ".loop/goals"
+  )
+  local unwritable=()
+  for d in "${dirs[@]}"; do
+    if [[ ! -d "$d" ]]; then
+      unwritable+=("$d (missing)")
+      continue
+    fi
+    if [[ ! -w "$d" ]]; then
+      unwritable+=("$d (not writable)")
+    fi
+  done
+  # .loop/active is a single file; if it exists, check write access.
+  if [[ -e ".loop/active" && ! -w ".loop/active" ]]; then
+    unwritable+=(".loop/active (not writable)")
+  fi
+  # .loop/registry.json — same treatment.
+  if [[ -e ".loop/registry.json" && ! -w ".loop/registry.json" ]]; then
+    unwritable+=(".loop/registry.json (not writable)")
+  fi
+  if (( ${#unwritable[@]} == 0 )); then
+    note_pass "user_files_writable (${#dirs[@]} dirs)"
+  else
+    note_fail "user_files_writable — blocked: ${unwritable[*]}"
+  fi
+}
+
+# --- Check 3: Engine-internal NOT present (opt-in strict) ---------------
+# Defensive: if a user manually copies dev-only paths into an installed
+# artifact, doctor should warn. In the dev repo these are expected; the
+# check is gated on NAV_DOCTOR_STRICT=1.
+check_engine_internal_absent() {
+  if [[ "${NAV_DOCTOR_STRICT:-0}" != "1" ]]; then
+    note_skip "engine_internal_absent (set NAV_DOCTOR_STRICT=1 to enable)"
+    return 0
+  fi
+  local patterns=(
+    "docs/nd"
+    "docs/plans"
+    "docs/architecture"
+    "kb/README.md"
+    ".claude/research"
+    ".claude/visual"
+    ".claude/worktrees"
+    ".claude/settings.local.json"
+    "FRAMEWORK_SPEC.md"
+    "ROADMAP.md"
+    ".loop/backlog.json"
+    "tools/test_brainstorm.sh"
+    "tools/test_drift_check.sh"
+    "tools/test_loop_regression.sh"
+    "tools/test_smoke_driver.sh"
+    "tools/loop-smoke-headless.sh"
+    "tools/loop-smoke-multi-task.sh"
+    "scripts"
+    "tests"
+  )
+  local leaked=()
+  for p in "${patterns[@]}"; do
+    if glob_exists "$p"; then
+      leaked+=("$p")
+    fi
+  done
+  if (( ${#leaked[@]} == 0 )); then
+    note_pass "engine_internal_absent (${#patterns[@]} patterns)"
+  else
+    note_fail "engine_internal_absent — leaked: ${leaked[*]}"
+  fi
+}
+
+# --- Check 4: Drift check for active goal -------------------------------
+# Reads .loop/active for the active goal id. If empty/missing, this is a
+# no-op (PASS with a note). Otherwise invokes python3 tools/drift_check.py
+# which has its own exit semantics (0 pass, 2 drift, 64 usage).
+check_drift() {
+  if [[ ! -f "tools/drift_check.py" ]]; then
+    note_skip "drift_check (tools/drift_check.py not present)"
+    return 0
+  fi
+  local goal_id=""
+  if [[ -f ".loop/active" ]]; then
+    goal_id="$(tr -d '[:space:]' < .loop/active)"
+  fi
+  if [[ -z "$goal_id" ]]; then
+    note_pass "drift_check (no active goal — 0/0)"
+    return 0
+  fi
+  local goal_dir=".loop/goals/$goal_id"
+  if [[ ! -d "$goal_dir" ]]; then
+    note_fail "drift_check — active goal '$goal_id' has no dir at $goal_dir"
+    return 0
+  fi
+  local out rc
+  out="$(python3 tools/drift_check.py "$goal_dir" 2>&1)"
+  rc=$?
+  case "$rc" in
+    0)
+      # drift_check.py prints "N/N checks passed" on success; trim to last line.
+      local summary
+      summary="$(printf '%s\n' "$out" | tail -n 1)"
+      note_pass "drift_check ($summary)"
+      ;;
+    2)
+      note_fail "drift_check — drift detected for goal '$goal_id'"
+      printf '%s\n' "$out" | sed 's/^/      /'
+      ;;
+    *)
+      note_fail "drift_check — unexpected exit $rc for goal '$goal_id'"
+      printf '%s\n' "$out" | sed 's/^/      /'
+      ;;
+  esac
+}
+
+# --- Main ---------------------------------------------------------------
+echo "nav-doctor: $REPO_ROOT"
+echo
+
+check_system_present
+check_user_writable
+check_engine_internal_absent
+check_drift
+
+echo
+total=$((PASS_COUNT + FAIL_COUNT + SKIP_COUNT))
+echo "summary: $PASS_COUNT passed, $FAIL_COUNT failed, $SKIP_COUNT skipped (of $total)"
+
+if (( FAIL_COUNT > 0 )); then
+  echo
+  echo "doctor found ${FAIL_COUNT} issue(s):"
+  for issue in "${ISSUES[@]}"; do
+    echo "  - $issue"
+  done
+  exit 1
+fi
+
+echo "doctor passed"
+exit 0
