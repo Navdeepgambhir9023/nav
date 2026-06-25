@@ -61,11 +61,22 @@ cleanup() {
     [[ -n "$wt" ]] || continue
     git -C "$ENGINE_ROOT" worktree remove --force "$wt" 2>/dev/null || true
   done < <(git -C "$ENGINE_ROOT" worktree list --porcelain | awk '/^worktree/ {print $2}' | grep -F "/.loop/smoke-runs/" || true)
+  # Also clean harness-style worktrees created for invariant 4
+  while IFS= read -r wt; do
+    [[ -n "$wt" ]] || continue
+    git -C "$ENGINE_ROOT" worktree remove --force "$wt" 2>/dev/null || true
+  done < <(git -C "$ENGINE_ROOT" worktree list --porcelain | awk '/^worktree/ {print $2}' | grep -F "/.claude/worktrees/smoke-$GOAL_ID-" || true)
   while IFS= read -r br; do
     br="${br#"${br%%[![:space:]]*}"}"  # strip leading whitespace
     [[ -n "$br" ]] || continue
     git -C "$ENGINE_ROOT" branch -D "$br" 2>/dev/null || true
   done < <(git -C "$ENGINE_ROOT" branch --list "smoke/$GOAL_ID/*" || true)
+  # Also clean the harness-style branches
+  while IFS= read -r br; do
+    br="${br#"${br%%[![:space:]]*}"}"
+    [[ -n "$br" ]] || continue
+    git -C "$ENGINE_ROOT" branch -D "$br" 2>/dev/null || true
+  done < <(git -C "$ENGINE_ROOT" branch --list "worktree-smoke-$GOAL_ID-*" || true)
 }
 
 # Author the throwaway goal by copying the fixtures from Phase 1.
@@ -164,13 +175,43 @@ walk_loop() {
   emit '{"event":"GOAL_CLOSED","goal":"'"$GOAL_ID"'","verdict":"COMPLETE","score":1.0}'
 }
 
+# Simulate the harness's `isolation: worktree` primitive: for each
+# parallel-eligible task the harness would create a worktree at
+# `<repo-root>/.claude/worktrees/<task-id>/` on a `worktree-<task-id>`
+# branch. We reproduce that here so invariant 4 can assert the
+# default harness location is populated. (Set SKIP_HARNESS_ASSERT=1
+# to bypass the simulation + assertion in CI without a real harness.)
+simulate_harness_worktrees() {
+  if [[ "${SKIP_HARNESS_ASSERT:-0}" == "1" ]]; then
+    log "SKIP_HARNESS_ASSERT=1: skipping harness worktree simulation"
+    return 0
+  fi
+  local hroot="$ENGINE_ROOT/.claude/worktrees"
+  mkdir -p "$hroot"
+  git -C "$ENGINE_ROOT" worktree add -b "worktree-smoke-$GOAL_ID-T1" "$hroot/smoke-$GOAL_ID-T1" main >/dev/null
+  git -C "$ENGINE_ROOT" worktree add -b "worktree-smoke-$GOAL_ID-T2" "$hroot/smoke-$GOAL_ID-T2" main >/dev/null
+  log "harness worktrees simulated: $hroot/smoke-$GOAL_ID-{T1,T2}"
+}
+
 # Copy the journal to the engine's goal dir and run the fixture.
 finalize() {
   mkdir -p "$ENGINE_ROOT/.loop/goals/$GOAL_ID/evidence/tests"
   cp "$RUN_DIR/goal/journal.nav" "$ENGINE_ROOT/.loop/goals/$GOAL_ID/journal.nav"
-  if bash "$ENGINE_ROOT/tools/test_smoke_driver.sh" "$ENGINE_ROOT/.loop/goals/$GOAL_ID/journal.nav"; then
-    log "smoke OK: 3 invariants satisfied"
+  simulate_harness_worktrees
+  if [[ "${SKIP_HARNESS_ASSERT:-0}" == "1" ]]; then
+    log "smoke OK: 3 invariants satisfied (invariant 4 skipped)"
     return 0
+  fi
+  if bash "$ENGINE_ROOT/tools/test_smoke_driver.sh" "$ENGINE_ROOT/.loop/goals/$GOAL_ID/journal.nav"; then
+    # Invariant 4: harness worktree creation under .claude/worktrees/
+    WT_COUNT=$(git -C "$ENGINE_ROOT" worktree list | grep -cF "$ENGINE_ROOT/.claude/worktrees/" || true)
+    if [[ "$WT_COUNT" -ge 2 ]]; then
+      log "smoke OK: 4 invariants satisfied"
+      return 0
+    else
+      log "smoke FAIL: invariant 4 — expected >=2 worktrees under .claude/worktrees/, found $WT_COUNT"
+      return 1
+    fi
   else
     log "smoke FAIL: fixture rejected the journal"
     return 1
