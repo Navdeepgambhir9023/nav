@@ -1,6 +1,11 @@
 ---
 name: goal
 description: "You MUST use this skill when a user starts a new goal — clarifying intent, classifying the work, writing a verifiable contract, and registering it in the active goal registry. Runs before /plan and /loop. Never start building on a vague request."
+metadata:
+  version: "1"
+  tags: "intake,clarify,contract"
+  entrypoints: "/goal"
+  author: "nav"
 ---
 
 ## Before You Start — Read Memory
