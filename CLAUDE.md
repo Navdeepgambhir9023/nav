@@ -46,6 +46,7 @@ known mistake patterns.
 
 This repo is the Nav framework itself. Skills live in `skills/`:
 
+- `/brainstorm` — clarify intent + write spec before any goal work (entry point; gates `/goal`)
 - `/goal` — intake, clarify, write contract
 - `/plan` — decompose contract into DAG
 - `/loop` — execute waves, verify, gate, close

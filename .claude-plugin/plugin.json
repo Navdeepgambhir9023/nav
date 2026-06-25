@@ -15,5 +15,11 @@
     "skill-pack",
     "verification",
     "knowledge-base"
+  ],
+  "skills": [
+    {
+      "name": "brainstorm",
+      "path": "skills/brainstorm/SKILL.md"
+    }
   ]
 }
