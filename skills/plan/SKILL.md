@@ -1,6 +1,11 @@
 ---
 name: plan
 description: Use after /goal has produced an ACTIVE contract and before /loop dispatches work. Decomposes the contract into a foldered plan of phases, each containing tasks broken into bite-sized TDD steps, with a live tracking ledger the executor fills as it works.
+metadata:
+  version: 1
+  author: nav
+  tags: [decompose, dag, plan]
+  entrypoints: [plan_decompose]
 ---
 
 ## Before You Start — Read Memory
@@ -8,10 +13,8 @@ description: Use after /goal has produced an ACTIVE contract and before /loop di
 Before decomposing the contract:
 
 1. **Read `.loop/memory/rules.md`** in full. Mandatory constraints distilled from prior mistakes.
-2. **Read the last 5 entries of `.loop/memory/mistakes.nav`** (use `tail -5`). Note any `kind` or `tags` that match the work you're about to do.
-3. **Read `.loop/memory/patterns.md`** for any pattern that bears on the current goal (e.g. P-001 — wave-analyzer does not check transitive require targets).
-4. **Read `kb/rules.md`** in full. R-001–R-004 are the project's mandatory codebase-quality rules. Every task in the plan must respect them; the self-review will refuse to write a plan that violates them.
-
+2. **Read the last 5 entries of `.loop/memory/mistakes.nav`** (use `tail -5`) AND `.loop/memory/patterns.md` for any pattern or prior mistake that bears on the current goal (e.g. P-001 — wave-analyzer does not check transitive require targets). Note any `kind` or `tags` that match the work you're about to do.
+3. **Read `kb/rules.md`** in full. R-001–R-004 are the project's mandatory codebase-quality rules. Every task in the plan must respect them; the self-review will refuse to write a plan that violates them.
 If any rule or recent mistake matches the task at hand, surface it to the founder before writing the plan. Memory is not advisory.
 
 # Plan — From Contract to Workable Plan Folder
@@ -38,7 +41,6 @@ The plan looks authoritative the moment the folder exists, but a plan that doesn
 - **Phantom dependencies** — a task says `consumes: [Foo]` but Foo is never produced. The wave-analyzer can't schedule. The executor hits a missing artifact and returns `BLOCKED:DEP`.
 - **Vague acceptance** — "make it better" is not acceptance. The executor returns DONE; the reviewer has no rubric; the verifier has no evidence.
 - **Undisciplined steps** — the phase file is a wish list, not a procedure. The executor skips the test, combines three steps into one commit, never updates `tracking.md`. `/loop` has no way to know what got done. Restart-resume is impossible.
-
 `/plan` is the last place to catch these before they cascade into wasted waves.
 
 ## Process Summary
@@ -172,7 +174,6 @@ Run the planning-boundary drift check before handing off to `/loop`. A drift bet
 41. **Hand off to `/loop`** — do NOT auto-start; `/loop` is invoked by the founder or by the engine's next-tick logic
 
 ## Process Flow
-
 ```dot
 digraph plan_skill {
     "Active goal + ACTIVE contract?" [shape=diamond];
@@ -255,7 +256,6 @@ A task is sized correctly when:
 - **One task produces 0–2 `produces` artifacts** — more than that means the task is doing too much; split it.
 - **One task's acceptance is verifiable** — the executor can produce evidence or the verifier can run a command.
 - **One task's phase file is 1–3 pages** — the step list is short enough to read in one screen, long enough to be specific.
-
 If a task feels too big, split it. If a task feels too small (one-line change), merge it with its sibling unless it's a foundational `produces` that gates others.
 
 ## When to Skip the Plan
@@ -294,7 +294,6 @@ In all other cases, run `/plan`. The plan folder is the artifact a founder hands
 ## The Bottom Line
 
 **A plan is the founder's understanding of the work, made executable and self-disciplined. If it's vague, the engine will be vague. If it's honest, the engine will be honest.**
-
 Every `mandatory` criterion must have a path from a task to a phase file to evidence to verification. If that path doesn't exist in the plan folder, it doesn't exist anywhere — and the gate will catch it, but only after wasted waves. The plan's job is to catch it *first*.
 
 The plan folder is also the executor's *teacher*. The phase files are the lessons, `tracking.md` is the homework, and `/loop`'s reviewer subagent is the grader. When the discipline is encoded into the shape, the agent doesn't need willpower to follow it — the shape enforces it.
