@@ -1,0 +1,1 @@
+Evidence for criterion C2 (clean-goal fixture).

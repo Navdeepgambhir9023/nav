@@ -1,0 +1,29 @@
+{
+  "goal_id": "clean-goal",
+  "title": "Clean goal fixture (drift smoke control)",
+  "created_at": "2026-06-25T00:00:00Z",
+  "acceptance_criteria": [
+    {
+      "id": "C1",
+      "description": "Criterion 1: command executable and evidence file both exist.",
+      "mandatory": true,
+      "verification_method": {
+        "command": "tools/check.sh C1"
+      },
+      "evidence_required": "evidence/C1.txt"
+    },
+    {
+      "id": "C2",
+      "description": "Criterion 2: command executable and evidence file both exist.",
+      "mandatory": true,
+      "verification_method": {
+        "command": "tools/rules.sh"
+      },
+      "evidence_required": "evidence/C2.txt"
+    }
+  ],
+  "verification_commands": [
+    {"command": "tools/check.sh C1"},
+    {"command": "tools/rules.sh"}
+  ]
+}
