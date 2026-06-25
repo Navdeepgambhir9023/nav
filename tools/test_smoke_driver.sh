@@ -233,6 +233,9 @@ validate_skill() {
 }
 
 # Drive the loader across every skill in skills/*/SKILL.md.
+# skills/taste/<fw>/SKILL.md are runtime guardrails read by the
+# PreToolUse hook, NOT Codex-discoverable skills. The agentskills.io
+# loader does not enumerate them. Skip the namespace entirely.
 SKILLS_DIR="$REPO_ROOT/skills"
 if [[ ! -d "$SKILLS_DIR" ]]; then
   echo "FAIL: skills directory not found at $SKILLS_DIR" >&2
@@ -241,7 +244,7 @@ fi
 
 # Collect skill directories deterministically (sorted) so output is stable.
 mapfile -t SKILL_DIRS < <(find "$SKILLS_DIR" -mindepth 1 -maxdepth 1 -type d \
-  ! -name "_adapters" -printf '%f\n' | sort | sed "s|^|$SKILLS_DIR/|")
+  ! -name "_adapters" ! -name "taste" -printf '%f\n' | sort | sed "s|^|$SKILLS_DIR/|")
 
 if [[ ${#SKILL_DIRS[@]} -eq 0 ]]; then
   echo "FAIL: no skills discovered under $SKILLS_DIR" >&2
