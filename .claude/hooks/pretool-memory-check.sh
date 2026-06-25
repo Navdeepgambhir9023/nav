@@ -54,6 +54,84 @@ if [[ ! -f "$RULES_FILE" ]]; then
   exit 0
 fi
 
+# ─── taste_check stage ──────────────────────────────────────────────
+# Caches taste skill globs at hook-init (after REPO_ROOT resolved). Maps
+# each framework → space-separated glob list. Parsed once, here, not per
+# call. Mirrors the "When to load" sections in skills/taste/<fw>/SKILL.md.
+declare -A TASTE_GLOBS=(
+  [react]="*.tsx *.jsx **/components/** **/app/** **/pages/**"
+  [nextjs]="app/**/page.tsx app/**/layout.tsx app/**/route.ts app/**/loading.tsx middleware.ts next.config.*"
+  [langchain]="**/chains/** **/agents/** **/tools/** **/vectorstores/** **/memory/**"
+  [python]="*.py **/pyproject.toml **/requirements*.txt **/tests/**/*.py"
+)
+
+# Match FILE_PATH against each framework's globs. First match wins.
+# Disable glob expansion so the `*` in patterns stays literal.
+set -f
+TASTE_FW=""
+for _fw in "${!TASTE_GLOBS[@]}"; do
+  for _pat in ${TASTE_GLOBS[$_fw]}; do
+    case "$FILE_PATH" in
+      *"/"$_pat | "$_pat")
+        TASTE_FW="$_fw"
+        break 2
+        ;;
+    esac
+  done
+done
+set +f
+
+# Run taste_check if a framework matched. Read the matching skill's
+# ## Boundary checks section, extract each numbered rule's first back-
+# ticked token as the grep form, and match against $INPUT. Soft-warn
+# only — never blocks.
+if [[ -n "$TASTE_FW" ]]; then
+  TASTE_FILE="$REPO_ROOT/skills/taste/$TASTE_FW/SKILL.md"
+  if [[ -f "$TASTE_FILE" ]]; then
+    _boundaries="$(awk '
+      /^## Boundary checks/   { in_bc=1; next }
+      /^## / && in_bc         { in_bc=0 }
+      in_bc {
+        if (match($0, /^### [0-9]+/)) {
+          _n = $0; sub(/^### /, "", _n); sub(/\..*/, "", _n); rule = _n
+        } else if (match($0, /^[0-9]+\. \*\*`/)) {
+          match($0, /^[0-9]+/); rule = substr($0, RSTART, RLENGTH)
+        } else if (match($0, /^[0-9]+\. \*\*/)) {
+          match($0, /^[0-9]+/); rule = substr($0, RSTART, RLENGTH)
+        }
+        if (rule != "" && match($0, /`[^`]+`/)) {
+          _s = substr($0, RSTART+1, RLENGTH-2)
+          if (length(_s) > 3) { print rule "|" _s; rule = "" }
+        }
+      }
+    ' "$TASTE_FILE" 2>/dev/null)"
+    while IFS='|' read -r _rule_num _pattern; do
+      [[ -z "$_rule_num" || -z "$_pattern" ]] && continue
+      # Try ERE first; fall back to fixed-string on invalid regex (e.g.
+      # `def f(x=[])` where `[]` is a literal, not an empty class). We
+      # capture stderr to detect ERE parse errors and recover gracefully.
+      # Wrap the pipeline in `set +o pipefail` so a non-match never aborts
+      # the hook — we read the exit code ourselves.
+      set +o pipefail
+      _err=$(echo "$INPUT" | grep -qE -- "$_pattern" 2>&1 >/dev/null; echo $?)
+      if [[ "$_err" == "0" ]]; then
+        _hit=1
+      elif [[ "$_err" == "1" ]]; then
+        _hit=0
+      else
+        # 2 = ERE parse error. Fall back to fixed-string match.
+        echo "$INPUT" | grep -qF -- "$_pattern" 2>/dev/null && _hit=1 || _hit=0
+      fi
+      set -o pipefail
+      if [[ "$_hit" -eq 1 ]]; then
+        echo "[taste:$TASTE_FW] soft-warn: rule \"$_rule_num\" matched at $(basename "$FILE_PATH")" >&2
+        echo "[taste:$TASTE_FW]   see skills/taste/$TASTE_FW/SKILL.md for context" >&2
+      fi
+    done <<< "$_boundaries"
+  fi
+fi
+# ─── end taste_check stage ─────────────────────────────────────────
+
 WARN=0
 
 # Rule R-001: verify parent directory before writing
