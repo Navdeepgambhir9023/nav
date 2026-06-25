@@ -28,3 +28,6 @@ pnpm-debug.log*
 # Loop runtime artifacts (created by /goal at runtime; not source)
 .loop/active
 .loop/backlog.json
+
+# Harness worktrees at default location; founder uses `git worktree list` to inspect
+.claude/worktrees/
