@@ -47,7 +47,7 @@ fi
 # --- Live invocation pattern -------------------------------------------------
 # The exact pattern we are testing. The smoke documents it; in PARSER-ONLY
 # mode we do not spawn it, but the string must match the AC verbatim.
-SCHEMA='{"type":"object","required":["event","ts"],"properties":{"event":{"type":"string","enum":["GOAL_STARTED","WAVE_DISPATCHED","TASK_EXECUTED","TASK_REVIEWED","WAVE_COMPLETED","GOAL_CLOSED","MECHANICAL_VERIFY","VERIFIER_ADJUDICATED"]},"ts":{"type":"string"},"goal":{"type":"string"},"wave":{"type":"integer"},"task":{"type":"string"},"verdict":{"type":"string"}}}'
+SCHEMA='{"type":"object","required":["event","ts"],"properties":{"event":{"type":"string","enum":["GOAL_STARTED","WAVE_ANALYZED","WAVE_DISPATCHED","TASK_EXECUTED","TRACKING_VERIFIED","MECHANICAL_VERIFICATION","VERIFIER_VERDICT","GOAL_CLOSED"]},"ts":{"type":"string"},"goal":{"type":"string"},"wave":{"type":"integer"},"tasks":{"type":"array"},"worktrees":{"type":"array"},"mode":{"type":"string"},"task":{"type":"string"},"status":{"type":"string"},"steps_completed":{"type":"array"},"tracking_commits":{"type":"array"},"diff_summary":{"type":"string"},"expected_steps":{"type":"integer"},"checked_steps":{"type":"integer"},"cross_check":{"type":"string"},"command":{"type":"string"},"exit_code":{"type":"integer"},"verdict":{"type":"string"},"score":{"type":"number"},"confidence":{"type":"number"},"note":{"type":"string"}}}'
 
 readonly INVOCATION=(claude -p --bare --output-format stream-json --json-schema "$SCHEMA" "/loop ${GOAL_ID}")
 
@@ -68,11 +68,13 @@ emit_synthetic_jsonl() {
   # contents match `.loop/goals/mini-migration-goal/journal.nav`.
   cat > "$RAW_OUT" <<'JSONL'
 {"type":"result","event":"GOAL_STARTED","ts":"2026-06-25T10:00:00Z","goal":"mini-migration-goal","note":"loaded state stage=COMPLETE plan=APPROVED"}
-{"type":"result","event":"WAVE_DISPATCHED","ts":"2026-06-25T10:00:01Z","goal":"mini-migration-goal","wave":0,"tasks":["T1"]}
-{"type":"result","event":"TASK_EXECUTED","ts":"2026-06-25T10:00:02Z","goal":"mini-migration-goal","task":"T1","status":"DONE"}
-{"type":"result","event":"TASK_REVIEWED","ts":"2026-06-25T10:00:03Z","goal":"mini-migration-goal","task":"T1","verdict":"PASS","reviewer":"loop-internal"}
-{"type":"result","event":"WAVE_COMPLETED","ts":"2026-06-25T10:00:04Z","goal":"mini-migration-goal","wave":0}
-{"type":"result","event":"GOAL_CLOSED","ts":"2026-06-25T10:00:05Z","goal":"mini-migration-goal","verdict":"COMPLETE","note":"all waves complete"}
+{"type":"result","event":"WAVE_ANALYZED","ts":"2026-06-25T10:00:01Z","wave":0,"tasks":["T1"],"parallel":false,"disjoint_check":"n/a","topological_check":"pass"}
+{"type":"result","event":"WAVE_DISPATCHED","ts":"2026-06-25T10:00:01Z","wave":0,"tasks":["T1"],"worktrees":["/wt/T1"],"mode":"serial"}
+{"type":"result","event":"TASK_EXECUTED","ts":"2026-06-25T10:00:02Z","task":"T1","status":"DONE","steps_completed":[1],"tracking_commits":["abc123"],"diff_summary":"x +1 LOC"}
+{"type":"result","event":"TRACKING_VERIFIED","ts":"2026-06-25T10:00:03Z","task":"T1","expected_steps":1,"checked_steps":1,"cross_check":"pass"}
+{"type":"result","event":"MECHANICAL_VERIFICATION","ts":"2026-06-25T10:00:04Z","command":"scripts/_smoke_runner.py","exit_code":0,"verdict":"PASS"}
+{"type":"result","event":"VERIFIER_VERDICT","ts":"2026-06-25T10:00:05Z","verdict":"COMPLETE","score":1.0,"confidence":0.99}
+{"type":"result","event":"GOAL_CLOSED","ts":"2026-06-25T10:00:05Z","goal":"mini-migration-goal","verdict":"COMPLETE","score":1.0}
 JSONL
 }
 
