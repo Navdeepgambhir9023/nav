@@ -55,7 +55,8 @@ You MUST create a task for each of these items and complete them in order. On ev
    - Enumerate tasks with their `status`, `scope_paths`, `produces`, `consumes`, `depends_on` (and `phase_file` if schema 2).
 4. **Load state.json** — read `state.json`; resume from `stage` + `active_task` + last wave cursor; check `state.plan.schema_version` (1 or 2) to confirm the read path matched
 5. **Check budgets** — compute remaining `tokens`, `loops`, `retries_per_task`; if any exhausted, jump to step 8 with verdict `ESCALATED` (§8.4)
-6. **Check interrupt signal** — read `state.control` (PAUSE/REDIRECT/CANCEL); honor at the next safe point
+6. **Re-run drift check** — at every restart, run `python3 tools/drift_check.py <goal_dir>`. On exit 0, proceed. On exit 2, write `state.blocked{class:DRIFT,reason}`, halt, and notify the founder. Append `DRIFT_CHECK_RERUN_PASSED` (exit 0) or `DRIFT_CHECK_RERUN_FAILED` (exit 2) to `journal.nav`.
+7. **Check interrupt signal** — read `state.control` (PAUSE/REDIRECT/CANCEL); honor at the next safe point
 
 ### 2. Analyze Waves
 7. **Read `wave-analyzer.md`** — the three dependency signals and the wave-construction algorithm
