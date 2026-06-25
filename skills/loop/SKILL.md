@@ -1,6 +1,18 @@
 ---
 name: loop
 description: Use when an ACTIVE goal exists and work is ready to be executed. Drives the engine through waves of parallel tasks, runs mechanical verification, calls /verify at the gate, and blocks CLOSE until the contract is satisfied. The orchestrator between /goal's intent and /verify's proof.
+license: Apache-2.0
+compatibility: "claude-code (primary); agentskills.io-compliant harnesses (Codex, etc.). System deps: git, python3, jq, bash."
+metadata:
+  version: 1
+  author: nav
+  tags:
+    - execute
+    - engine
+    - waves
+  entrypoints:
+    - loop_run
+allowed-tools: Read Write Edit Bash Grep Glob Agent CronCreate CronDelete CronList NotebookEdit WebFetch
 ---
 
 ## Before You Start — Read Memory
