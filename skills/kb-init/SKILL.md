@@ -1,6 +1,9 @@
 ---
 name: kb-init
 description: Use to initialize or refresh the project's Knowledge Base at `kb/`. Creates the five canonical MD files (product, architecture, rules, glossary, decisions) plus a README, creates `CLAUDE.md` at repo root if missing, and idempotently adds a Knowledge Base reference section to `CLAUDE.md` (or `AGENT.md` if that exists instead). Idempotent — safe to re-run.
+version: 1
+tags: [kb, initialize]
+entrypoints: [kb_init]
 ---
 
 # /kb-init — Initialize the Knowledge Base
