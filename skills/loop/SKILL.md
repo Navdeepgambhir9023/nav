@@ -64,11 +64,11 @@ You MUST create a task for each of these items and complete them in order. On ev
 10. **Persist wave plan** — append to `state.json.waves[]` so a crash mid-wave can resume
 
 ### 3. Dispatch Wave
-11. **For each parallel-eligible task** — create a worktree (`git worktree add`), dispatch executor subagent with `executor.md` template. Fill placeholders per the plan schema:
+11. **For each parallel-eligible task** — declare each parallel-eligible task as a Claude Code subagent with `isolation: worktree`. The harness creates the worktree at `<repo-root>/.claude/worktrees/<task-id>/` on a `worktree-<task-id>` branch; Nav declares the intent, the harness does the plumbing. Founder runs `git worktree list` (or `ls .claude/worktrees/`) to inspect. Dispatch the executor subagent with the `executor.md` template. Fill placeholders per the plan schema:
     - **Schema 2 (folder):** `{PHASE_FILE}` = `plan/<phase_file>` from the task's frontmatter; `{TRACKING_FILE}` = `plan/tracking.md`. Include both in the prompt — the executor reads the phase file for steps and writes to `tracking.md` after each step.
     - **Schema 1 (legacy):** `{PHASE_FILE}` = ""; `{TRACKING_FILE}` = "". The executor prompt omits the "Your Phase File" and "Discipline Reminder" sections and replaces the closing line with the legacy-mode reminder (see `executor.md` Schema 1 fallback).
     - In both cases, also pass: contract excerpt (relevant criteria), task `scope_paths`, `produces`/`consumes` contracts, in-scope markers, `{WORKTREE_PATH}`.
-12. **For each serial task** — dispatch executor in the main worktree after parallel tasks complete (or first, if wave is mostly serial); same placeholder rules as step 11
+12. **For each serial task** — by default serial tasks run in the main checkout (no worktree isolation); dispatch the executor in the main worktree after parallel tasks complete (or first, if the wave is mostly serial). Only isolate a serial task into a worktree when the contract explicitly says otherwise. Same placeholder rules as step 11.
 13. **Wait for all dispatches in the wave** — collect `BLOCKED:<class>` returns, executor reports (with new `steps_completed[]` and `tracking_commits[]` fields), and any unhandled exceptions
 14. **On `BLOCKED`** — write `state.blocked{class,reason}`, halt, notify the founder (§8.3). Do not invent a path forward.
 15. **On executor success** — proceed to step 4 for each task. Schema 2 returns must include `tracking_commits[]`; cross-check those commits against `git log` to confirm the agent actually flipped `tracking.md` and not just claimed it did.
