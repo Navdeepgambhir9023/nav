@@ -77,7 +77,7 @@ def extract_grep_forms(section):
                 forms.append(pat)
             except re.error:
                 pass
-    for m in re.finditer(r'grep\\s+\\S+\\s+"([^"]+)"', section):
+    for m in re.finditer(r'grep\s+\S+\s+"([^"]+)"', section):
         pat = m.group(1)
         try:
             re.compile(pat)
@@ -117,18 +117,6 @@ def main():
                     break
             if matched:
                 break
-
-        # Bridge: python mass-assignment-of-permission. The python pack's
-        # Data-validation boundary treats `"can": ["everything"]` as a mass-
-        # grant smell; the taste skill has no grep form for it yet, so this
-        # helper covers it until Task 4.10's follow-up lands that rule.
-        if not matched and framework == "python":
-            mass_grant = re.compile(r'"\w+":\s*\[\s*"everything"\s*\]')
-            for f in changed_files:
-                content = (scratch / f).read_text()
-                if mass_grant.search(content):
-                    matched = True
-                    break
 
         actual = "CHANGES" if matched else "PASS"
 
