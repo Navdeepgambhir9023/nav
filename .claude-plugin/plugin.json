@@ -18,6 +18,10 @@
   ],
   "skills": [
     {
+      "name": "use-nav",
+      "path": "skills/use-nav/SKILL.md"
+    },
+    {
       "name": "brainstorm",
       "path": "skills/brainstorm/SKILL.md"
     },
