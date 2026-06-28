@@ -1,6 +1,0 @@
-PASS  C1: add is a function
-PASS  C1: add(2,3) === 5
-PASS  C1: subtract is a function
-PASS  C1: subtract(7,4) === 3
-
-All 4 checks passed.

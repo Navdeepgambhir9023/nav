@@ -1,5 +1,0 @@
-{"ts":"2026-06-20","event":"PLAN_APPROVED","goal":"case-b-blocked-dep","tasks":2}
-{"ts":"2026-06-20","event":"WAVE_DISPATCHED","goal":"case-b-blocked-dep","wave":0,"tasks":["T1"]}
-{"ts":"2026-06-20","event":"TASK_BLOCKED","goal":"case-b-blocked-dep","task":"T1","class":"DEP","reason":"Executor reports: required upstream artifact Util.Shared.v1 is unsatisfiable."}
-{"ts":"2026-06-20","event":"WAVE_HALTED","goal":"case-b-blocked-dep","wave":0,"class":"DEP","note":"Per /loop §3 step 14: on BLOCKED write state.blocked, halt, notify founder. Do not advance to Wave 1."}
-{"ts":"2026-06-20","event":"GOAL_BLOCKED","goal":"case-b-blocked-dep","class":"DEP","task":"T1","note":"Goal status remains ACTIVE in registry. Stage BLOCKED in state. Founder must resolve (recontract, add parent plan, or change consumed artifact)."}

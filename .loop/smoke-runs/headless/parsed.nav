@@ -1,8 +1,0 @@
-{"ts":"2026-06-25T10:00:00Z","event":"GOAL_STARTED","type":"result","goal":"mini-migration-goal","note":"loaded state stage=COMPLETE plan=APPROVED"}
-{"ts":"2026-06-25T10:00:01Z","event":"WAVE_ANALYZED","type":"result","wave":0,"tasks":["T1"],"parallel":false,"disjoint_check":"n/a","topological_check":"pass"}
-{"ts":"2026-06-25T10:00:01Z","event":"WAVE_DISPATCHED","type":"result","wave":0,"tasks":["T1"],"worktrees":["/wt/T1"],"mode":"serial"}
-{"ts":"2026-06-25T10:00:02Z","event":"TASK_EXECUTED","type":"result","task":"T1","status":"DONE","steps_completed":[1],"tracking_commits":["abc123"],"diff_summary":"x +1 LOC"}
-{"ts":"2026-06-25T10:00:03Z","event":"TRACKING_VERIFIED","type":"result","task":"T1","expected_steps":1,"checked_steps":1,"cross_check":"pass"}
-{"ts":"2026-06-25T10:00:04Z","event":"MECHANICAL_VERIFICATION","type":"result","command":"scripts/_smoke_runner.py","exit_code":0,"verdict":"PASS"}
-{"ts":"2026-06-25T10:00:05Z","event":"VERIFIER_VERDICT","type":"result","verdict":"COMPLETE","score":1.0,"confidence":0.99}
-{"ts":"2026-06-25T10:00:05Z","event":"GOAL_CLOSED","type":"result","goal":"mini-migration-goal","verdict":"COMPLETE","score":1.0}
