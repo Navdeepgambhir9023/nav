@@ -1,7 +1,7 @@
 # ─── Nav Runtime Artifacts ────────────────────────────────────────────────────
 # Created by the loop engine at runtime — never ship these
 .loop/
-.claude/worktrees/
+.claude
 
 # ─── Development Artifacts ───────────────────────────────────────────────────
 # These live locally but are not part of the install surface
@@ -33,3 +33,4 @@ dist/
 *.swo
 .env
 .env.local
+FRAMEWORK_SPEC.md
