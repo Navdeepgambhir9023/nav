@@ -160,7 +160,7 @@ If they agree to the companion, read the detailed guide before proceeding:
 
 ## Nav-Specific Notes
 
-- The spec lives at `docs/nd/specifications/<Day-Month-DD-YYYY>-<topic>-design.md` (engine-internal per spec §1.1).
+- The spec lives at `docs/nd/specifications/<Day-Month-DD-YYYY>-<topic>-design.md` (engine-internal per spec Section 1.1).
 - Profile-level `brainstorm.skip_for_prototype: true` permits skipping for prototype mode only.
 - Self-review checklist must produce zero placeholders before handoff to `/architecture`.
 - The spec scaffold template is at `templates/spec-scaffold`.

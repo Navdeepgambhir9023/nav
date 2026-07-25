@@ -81,7 +81,7 @@ You MUST create a task for each of these items and complete them in order. On ev
    - **Schema 1 (legacy):** read `.loop/goals/<id>/plan.md` if no `plan/` folder exists. Emit a `PLAN_LEGACY_FORMAT_DETECTED` journal event (do **not** halt). The founder is expected to run `skills/plan/migrate-single-file-plan.sh <id>` to upgrade; until then, `{PHASE_FILE}` and `{TRACKING_FILE}` are empty in dispatch prompts.
    - Enumerate tasks with their `status`, `scope_paths`, `produces`, `consumes`, `depends_on` (and `phase_file` if schema 2).
 4. **Load state.json** — read `state.json`; resume from `stage` + `active_task` + last wave cursor; check `state.plan.schema_version` (1 or 2) to confirm the read path matched
-5. **Check budgets** — compute remaining `tokens`, `loops`, `retries_per_task`; if any exhausted, jump to step 8 with verdict `ESCALATED` (§8.4)
+5. **Check budgets** — compute remaining `tokens`, `loops`, `retries_per_task`; if any exhausted, jump to step 8 with verdict `ESCALATED` (Section 8.4)
 6. **Re-run drift check** — at every restart, run `python3 tools/drift_check.py <goal_dir>`. On exit 0, proceed. On exit 2, write `state.blocked{class:DRIFT,reason}`, halt, and notify the founder. Append `DRIFT_CHECK_RERUN_PASSED` (exit 0) or `DRIFT_CHECK_RERUN_FAILED` (exit 2) to `journal.nav`.
 7. **Check interrupt signal** — read `state.control` (PAUSE/REDIRECT/CANCEL); honor at the next safe point
 
@@ -98,17 +98,17 @@ You MUST create a task for each of these items and complete them in order. On ev
     - In both cases, also pass: contract excerpt (relevant criteria), task `scope_paths`, `produces`/`consumes` contracts, in-scope markers, `{WORKTREE_PATH}`.
 12. **For each serial task** — by default serial tasks run in the main checkout (no worktree isolation); dispatch the executor in the main worktree after parallel tasks complete (or first, if the wave is mostly serial). Only isolate a serial task into a worktree when the contract explicitly says otherwise. Same placeholder rules as step 11.
 13. **Wait for all dispatches in the wave** — collect `BLOCKED:<class>` returns, executor reports (with new `steps_completed[]` and `tracking_commits[]` fields), and any unhandled exceptions
-14. **On `BLOCKED`** — write `state.blocked{class,reason}`, halt, notify the founder (§8.3). Do not invent a path forward.
+14. **On `BLOCKED`** — write `state.blocked{class,reason}`, halt, notify the founder (Section 8.3). Do not invent a path forward.
 15. **On executor success** — proceed to step 4 for each task. Schema 2 returns must include `tracking_commits[]`; cross-check those commits against `git log` to confirm the agent actually flipped `tracking.md` and not just claimed it did.
 
 ### 4. Review Each Task
 16. **Dispatch reviewer subagent per task** — read `evidence/reviews/<task-id>.md` for verdict; PASS/CHANGES. **Schema 2 additional check:** the reviewer must cross-check the executor's `steps_completed[]` against `tracking.md`'s checked items for this task (and against the SHAs in `tracking_commits[]` via `git log`). A mismatch is `CHANGES` with a diff in the review.
-17. **On CHANGES** — increment `task.attempts`; if `attempts < retries_per_task`, return to step 11 for that task with the reviewer's diff; if exhausted, escalate (§8.2)
+17. **On CHANGES** — increment `task.attempts`; if `attempts < retries_per_task`, return to step 11 for that task with the reviewer's diff; if exhausted, escalate (Section 8.2)
 18. **On PASS for all tasks in wave** — proceed to step 5
 
 ### 5. Mechanical Verification
 19. **Run every entry in `contract.verification_commands[]`** — capture stdout+stderr+exit to `evidence/tests/<command-slug>.txt` (overwrite prior; freshness is required)
-20. **Mark each command** — PASS / FAIL / SKIP (with reason); if any FAIL, jump to step 7 with verdict `INCOMPLETE` (§8.2)
+20. **Mark each command** — PASS / FAIL / SKIP (with reason); if any FAIL, jump to step 7 with verdict `INCOMPLETE` (Section 8.2)
 
 ### 6. Whole-Contract Verification
 21. **Call `/verify`** — it dispatches the verifier subagent and adjudicates; you provide contract, evidence bundle, plan state
@@ -116,13 +116,13 @@ You MUST create a task for each of these items and complete them in order. On ev
 23. **Persist state** — update `state.json.score`, `state.json.gates`, journal the verdict
 
 ### 7. Gate
-24. **`COMPLETE`** → checkpoint: snapshot `state.json` + git ref to `checkpoints/<label>.json`; then move to deployment/closure approvals per profile policy
-24a-pre. **DEBT HARVEST** — before META-REVIEW, dispatch the `/debt` skill (`.claude/skills/debt/SKILL.md`). It greps the just-closed goal's source for `nav:` comments, parses each marker's ceiling and upgrade path, and appends new entries to `.loop/memory/debt.nav` (idempotent — already-tracked `file:line` entries are skipped). It also flags `no_trigger` markers (entries missing ceiling or upgrade path) as rot risk. The skill returns a summary (scanned, new, no_trigger count) which the engine logs to `journal.nav` as `DEBT_HARVEST_COMPLETED`.
-24a. **META-REVIEW dispatch** — before flipping the registry status, invoke the memory skill (`.claude/skills/_memory/SKILL.md`, stage S16) inline. Pass `goal_id`, `journal.nav`, `evidence/verification.md`, and the final `state.json`. The memory skill reads mistakes.nav, decides whether to append new entries, distill patterns, or promote recurrences to rules.md. It returns a summary of what was written.
+24. **`COMPLETE`** → checkpoint: snapshot `state.json` + git ref to `checkpoints/<label>.json`; then move to deployment/closure approvals per `completion_mode`
+24a-pre. **DEBT HARVEST** — before META-REVIEW, dispatch the `/debt` skill (`skills/debt/SKILL.md`). For TypeScript/JavaScript, it runs `npx fallow audit` scoped to the just-closed goal's changes and appends new findings (dead code, duplication, complexity, circular dependencies, boundary violations) to `.loop/memory/debt.nav` (idempotent — already-tracked findings are skipped by fingerprint). Other languages are reported as not-yet-supported rather than approximated. The skill returns a summary (findings by category, new count) which the engine logs to `journal.nav` as `DEBT_HARVEST_COMPLETED`.
+24a. **META-REVIEW dispatch** — before flipping the registry status, invoke the memory skill (`skills/meta-review/SKILL.md`, stage S16) inline. Pass `goal_id`, `journal.nav`, `evidence/verification.md`, and the final `state.json`. The memory skill reads mistakes.nav, decides whether to append new entries, distill patterns, or promote recurrences to rules.md. It returns a summary of what was written.
 24b. **KB UPDATE** — after META-REVIEW, before flipping the registry status, run a KB update pass. Read `kb/product.md`, `kb/architecture.md`, `kb/principles.md`, `kb/rules.md`, `kb/glossary.md`, `kb/decisions.md`. For the just-closed goal, identify what changed: new modules/components → `architecture.md`; new product capabilities or scope boundaries → `product.md`; new principle patterns observed (e.g., a recurring ceiling category) → `kb/principles.md`; new project-level rules observed → `kb/rules.md`; new terminology introduced → `kb/glossary.md`; non-obvious choices made during execution → `kb/decisions.md` (as a new ADR). Append (never overwrite founder content); cite the goal_id as the source. If nothing changed, log `KB_UPDATE_NOOP` to the journal and continue. If founder-curated content is needed (e.g., "what is the product?"), surface the gap as a `KB_GAP` journal event and **halt CLOSE** — the founder must either fill the gap or explicitly defer it via the registry entry.
 25. **`INCOMPLETE`** → blocked criterion list returned by `/verify`; create remediation task(s) targeting the unmet criteria; loop back to step 7 of the wave analyzer if remediation is non-trivial, or step 11 if trivial; **then dispatch DEBT HARVEST** (capture shortcuts even if the goal didn't finish); **then dispatch META-REVIEW** (the gap that produced INCOMPLETE is itself a candidate mistake); **then KB UPDATE** (note the gap as a `KB_GAP` if it surfaced new product truth the KB didn't have)
 26. **`UNVERIFIED`** → either generate an evidence-producing task, or route the single unprovable criterion to founder sign-off via the contract's `verification_method: human` path; **then dispatch DEBT HARVEST**; **then dispatch META-REVIEW** (the freshness/contamination failure is the load-bearing case for memory); **then KB UPDATE**
-27. **Budget exhausted (token/loop/retry)** → write `state.blocked{class:BUDGET_EXHAUSTED,reason}`, notify founder with current score + value/effort; never auto-complete (§8.4); dispatch META-REVIEW with a note that budget exhaustion is the cause; KB UPDATE is optional here (only if the partial work produced KB-relevant changes); DEBT HARVEST is **required** even on partial work — shortcuts taken under pressure are exactly the ones most likely to rot
+27. **Budget exhausted (token/loop/retry)** → write `state.blocked{class:BUDGET_EXHAUSTED,reason}`, notify founder with current score + value/effort; never auto-complete (Section 8.4); dispatch META-REVIEW with a note that budget exhaustion is the cause; KB UPDATE is optional here (only if the partial work produced KB-relevant changes); DEBT HARVEST is **required** even on partial work — shortcuts taken under pressure are exactly the ones most likely to rot
 28. **`CANCEL` signal received** → checkpoint; flush partial work + discoveries to `backlog.json`; mark goal `CANCELLED` in registry; META-REVIEW is optional for CANCELLED goals — skip if no evidence was produced; KB UPDATE is also optional — skip for pure CANCELLED with no KB-relevant discoveries; DEBT HARVEST is **optional** — only run if source files were written before the CANCEL
 
 ### 8. Persist State
@@ -239,7 +239,7 @@ Everything else advances automatically. The interruption protocol (PAUSE/REDIREC
 
 **Two independent signals before advancing.** Executor success alone is not enough. Every wave passes through reviewer (per-task) and verifier (whole-contract) before the engine considers work done. If either is missing, advance is blocked.
 
-**Checkpoint before irreversible transitions.** Reconcile, deployment, close, RECONTRACT — all take a `checkpoints/<label>.json` snapshot first. The checkpoint is the rollback surface (I15, §8.7).
+**Checkpoint before irreversible transitions.** Reconcile, deployment, close, RECONTRACT — all take a `checkpoints/<label>.json` snapshot first. The checkpoint is the rollback surface (I15, Section 8.7).
 
 **Budgets are recommendations, not completions.** When token or loop budget exhausts, the engine surfaces the gap with current score and value/effort. The founder decides: raise budget, rescope, or stop. The engine never silently closes.
 
@@ -264,7 +264,7 @@ Everything else advances automatically. The interruption protocol (PAUSE/REDIREC
 | `executor.md` | Each dispatched task | task spec, scope_paths, produces/consumes, contract excerpt, **phase_file + tracking_file (schema 2)** |
 | `wave-analyzer.md` | Every wave construction | plan tasks with metadata |
 | META-REVIEW (in `/loop`) | After gate verdict (step 24a) | ACTIVE contract, OUTCOME evidence, four feedback loops |
-| DEBT HARVEST (in `/loop`) | Before META-REVIEW (step 24a-pre) | Source files with `nav:` markers |
+| DEBT HARVEST (in `/loop`) | Before META-REVIEW (step 24a-pre) | Static-analysis findings over the goal's changed source files |
 | KB UPDATE (in `/loop`) | After META-REVIEW (step 24b) | `kb/*.md` files; goal_id; changes produced this goal |
 
 ## The Bottom Line

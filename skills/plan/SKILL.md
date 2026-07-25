@@ -46,14 +46,14 @@ The plan looks authoritative the moment the folder exists, but a plan that doesn
 ## Process Summary
 
 1. **Scope + global rules check** — verify the contract is single-subsystem; verify `CLAUDE.md` exists; check for legacy `plan.md` and offer migration
-2. **Load contract + memory + KB rules** — read `contract.json`, profile, resources, learning memory, similar prior plans, `kb/rules.md`
+2. **Load contract + memory + KB rules** — read `contract.json` (including `research.md` if `/goal` produced one), resources, learning memory, similar prior plans, `kb/rules.md`
 3. **Decompose** — group work into task-sized units; declare produces/consumes/scope_paths
 4. **Map criteria** — every mandatory criterion covered by ≥1 task
 5. **Group into phases** — 1–N tasks per phase, ordered by `produces`/`consumes` so each phase is a self-contained read
 6. **Write phase files** — bite-sized TDD steps (or non-TDD shape for KB / config / doc tasks)
 7. **Write `00-overview.md`** — frontmatter (task DAG) + body (Goal, Architecture, Tech Stack, Phases Index, self-review checklist)
 8. **Write `tracking.md`** — one `- [ ]` per step, no `- [x]`s
-9. **Apply architecture approval policy** — if profile requires architecture decision point, present the plan folder to the founder for sign-off
+9. **Apply architecture approval policy** — if the goal is non-trivial (unclear approach, or `research.md` exists with a `technical` trigger), present the plan folder to the founder for sign-off before hand-off
 10. **Self-review (the checklist, mechanically)** — every box must be checkable; if not, fix inline or escalate
 11. **Hand off** — atomic commit; update `state.json`; invoke `/loop`
 
@@ -66,7 +66,7 @@ You MUST create a task for each of these items and complete them in order.
 1. **Verify the active goal's status** — read `.loop/active` and `contract.json.status`; refuse if not ACTIVE
 2. **Scope check** — read the contract's `in_scope`/`out_of_scope`; if the contract covers multiple independent subsystems, stop and return to `/goal` for decomposition. One contract = one plan folder.
 3. **Global rules check** — verify `CLAUDE.md` exists; if not, halt and tell the founder to run the rules-generation skill first (or hand-write the relevant invariants). Do not produce a plan without project-level guardrails in place.
-4. **Profile load** — read `.loop/profiles/<active>.md`; note defaults, especially `confidence_threshold`, completion mode, and the approval policy
+4. **Research check** — read `.loop/goals/<id>/research.md` if it exists (written by `/goal --research`); its findings inform decomposition and, for a `technical` trigger, the architecture-approval decision at step 9
 5. **Legacy plan check** — read `.loop/goals/<id>/plan.md` (if it exists); if found, run `skills/plan/migrate-single-file-plan.sh <goal-id>` to convert it to the new folder shape, then return to `/goal` for re-planning (do not auto-proceed with the migrated folder as if it were a fresh plan — the migration is a shape upgrade, not a re-plan)
 
 ### 2. Load Contract + Memory + KB Rules
@@ -77,6 +77,7 @@ You MUST create a task for each of these items and complete them in order.
 9. **Read `.loop/memory/rules.md`** — engine-level mandatory rules
 10. **Read last 5 entries of `.loop/memory/mistakes.nav`** — surface any `kind` or `tags` matching the work
 11. **Read `.loop/memory/patterns.md`** — surface any pattern that bears on the goal
+11a. **Read `.loop/memory/debt.nav`** — check whether any entry's `file` falls under this goal's likely `scope_paths`. If so, note it during Decompose (step 14) so the plan can decide, per task, whether to fix it in passing or explicitly leave it — see the self-review checklist item in "Group into Phases."
 12. **Read `kb/rules.md`** — R-001 (≤ 300 LOC/file), R-002 (≤ 50 LOC/function), R-003 (no dead code), R-004 (≥ 80% coverage on modified files). These are encoded into the self-review checklist below.
 13. **Read similar prior plans** (if `registry.json` has goals for the same product) — what worked, what was too big, what needed re-decomposition
 
@@ -136,7 +137,7 @@ You MUST create a task for each of these items and complete them in order.
 
 ### 9. Architecture Approval (if required)
 
-36. **Check the profile's approval policy** — if `architecture` is in the policy's `required: true` list, route the plan folder through the founder for review
+36. **Check whether architecture approval applies** — required if the goal's approach was non-obvious (unclear root cause/design at intake, or `research.md` carries a `technical` trigger); route the plan folder through the founder for review if so
 37. **Present plan summary** — task count, phase count, wave count (estimated from analyzer preview), criteria coverage, resources impact, key risks. Point the founder at the plan folder.
 38. **Apply approval** — if approved, mark plan status `APPROVED`; if rejected, return to step 14 with the founder's notes
 
@@ -150,7 +151,7 @@ Run the checklist in `00-overview.md` now. Every box must be checkable. If any b
 - [ ] Every task has a `phase_file` that exists in the folder
 - [ ] **R-001:** No file in any task's `scope_paths` currently exceeds 300 LOC, or the task is split
 - [ ] **R-002:** No task in the plan implies a function > 50 LOC (estimate from `approach`; if the executor's implementation could plausibly exceed the cap, split or add a sub-task)
-- [ ] **R-003:** No commented-out code blocks in any `scope_paths`; no unused exports (or they're explicitly marked with `nav:`)
+- [ ] **R-003:** No commented-out code blocks in any `scope_paths`; no unused exports (`/debt`'s static analysis will catch these post-close, but don't plan them in deliberately)
 - [ ] **R-004:** Every `produces` artifact has a corresponding test in the phase file's "Test:" line (or the task is a non-code task with a non-TDD verification step)
 - [ ] No placeholders: scan for "TBD", "TODO", "implement later", "fill in", "similar to Task N"
 - [ ] Type / method / identifier names consistent across phase files
@@ -165,7 +166,7 @@ Run the planning-boundary drift check before handing off to `/loop`. A drift bet
 2. **Exit 0** → proceed to "11. Hand Off".
 3. **Exit 2** → HALT. Surface the drift to the founder with the `file:line`, and propose `RECONTRACT` (return to `/goal`), plan amend (fix in place and re-run), or upstream rollback (revert the offending change and re-run). Do not hand off a drifting plan.
 4. **Exit 1** → fix the script error and re-run.
-5. **Prototype skip** — if the active profile is `prototype` AND the contract has ≤3 acceptance criteria AND the founder approved inline-execution at intake, the drift check may be skipped. Log the skip to `journal.nav` with reason `prototype_skip`.
+5. **Prototype skip** — if the contract's `execution_mode` is `prototype` AND the contract has ≤3 acceptance criteria AND the founder approved inline-execution at intake, the drift check may be skipped. Log the skip to `journal.nav` with reason `prototype_skip`.
 6. **Journal event** — append `DRIFT_CHECK_PASSED` or `DRIFT_CHECK_FAILED` to `<goal_dir>/journal.nav` (NDJSON: `{"ts": ..., "goal": "<id>", "event": ..., "detail": "<exit_code or skip_reason>"}`) before the handoff commit.
 ### 11. Hand Off
 
@@ -178,7 +179,7 @@ Run the planning-boundary drift check before handing off to `/loop`. A drift bet
 After decomposing the contract into tasks (step 14) but before grouping into phases and emitting the DAG (steps 21–30), wire each task to the **Architecture Taste Layer** if a pack exists for the contract's `framework`:
 
 1. **Read the framework field.** The contract's `framework` string (set in `DATA_CONTRACT.md` during `/goal`) names the architecture pack family (e.g. `nextjs`, `react`, `python`, `langchain`).
-2. **Load the pack.** Read `kb/architecture-packs/<framework>.md`. If the file does not exist, append a `nav:` debt entry (`echo "...framework=<framework> pack missing..." >> .loop/memory/debt.nav`) and continue — emit plans without `architecture_intent` for this goal.
+2. **Load the pack.** Read `kb/architecture-packs/<framework>.md`. If the file does not exist, append a `debt.nav` entry directly (`source: "manual:plan"`, `category: "missing-architecture-pack"`, `description: "framework=<framework> pack missing"`, matching the schema in `skills/debt/SKILL.md`) and continue — emit plans without `architecture_intent` for this goal.
 3. **Emit `architecture_intent` per task.** For every task, decide `applies` by matching the task's `scope_paths[]` against the pack's `applies_to` globs. Copy the pack's `Allowed patterns` and `Forbidden patterns` summaries into the YAML shape below and include it in the task's frontmatter entry in `00-overview.md`:
 
 ```yaml
@@ -245,7 +246,7 @@ For very small goals (≤3 tasks, no wave analysis needed, prototype mode), `/pl
 
 - The active goal's `contract.json.classification.execution_mode` is `prototype` AND
 - The contract has ≤3 acceptance criteria AND
-- The founder explicitly approved inline-execution at intake (or the profile default permits it)
+- The founder explicitly approved inline-execution at intake
 
 In all other cases, run `/plan`. The plan folder is the artifact a founder hands to a collaborator when they need help — having one is a forcing function for clarity.
 
@@ -263,13 +264,13 @@ In all other cases, run `/plan`. The plan folder is the artifact a founder hands
 
 - About to write a plan without `produces`/`consumes` for any task
 - About to leave a mandatory criterion uncovered
-- About to skip architecture approval when the profile requires it
+- About to skip architecture approval when the goal's approach was non-obvious at intake
 - About to merge two tasks because "they're related" (split instead — related ≠ coupled)
 - About to split one task into three because "it's complex" (complex ≠ large — keep coherent units whole)
 - About to write the plan to `.loop/goals/<id>/plan.md` (the old single-file shape — the engine no longer reads this)
 - About to use a `phase_file` that doesn't exist in the folder
 - About to exceed 10 phase files (return to `/goal` for decomposition)
-- About to leave a `nav:` shortcut comment in `scope_paths` unmapped to a `debt.nav` entry
+- About to write `scope_paths` that overlap an open `debt.nav` finding without noting whether this task addresses it
 - About to write a phase file with placeholder steps ("TBD", "similar to Task N", "implement later")
 
 ## The Bottom Line

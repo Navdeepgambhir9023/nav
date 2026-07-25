@@ -1,127 +1,137 @@
 ---
 name: debt
 description: >
-  Harvest every `nav:` comment in the codebase into
-  `.loop/memory/debt.nav` so deliberate shortcuts and deferrals get
-  tracked instead of rotting into "later means never". Use when the
-  user says "nav debt", "/debt", "what did we defer", "list the
-  shortcuts", "debt ledger", or "what did we mark to do later". One-shot
-  report, idempotent re-run (won't re-append entries that already exist
-  for the same file:line).
-version: 1
-tags: [memory, harvest]
+  Detect real antipatterns automatically via static analysis and append
+  them to `.loop/memory/debt.nav`, so technical debt is discovered
+  and tracked instead of relying on anyone remembering to flag it.
+  Use when the user says "nav debt", "/debt", "what antipatterns do we
+  have", "debt ledger", "find dead code", "find duplication". Currently
+  supports TypeScript/JavaScript via `fallow` (https://github.com/fallow-rs/fallow).
+  Other languages are explicitly out of scope until a real project
+  needs them — see "Language Support" below. One-shot report,
+  idempotent re-run (won't re-append findings already tracked by the
+  same fingerprint).
+version: 2
+tags: [memory, harvest, static-analysis]
 entrypoints: [debt_harvest]
 ---
 
-# /debt — Harvest `nav:` Shortcuts Into the Ledger
+# /debt — Detect Antipatterns Into the Ledger
 
-Every deliberate shortcut from the Ladder (`kb/principles.md`) is marked
-inline with a `nav:` comment naming its ceiling and upgrade path.
-This skill collects those markers into one ledger so a deferral can't
-quietly become permanent.
+`/debt` finds real, undeclared antipatterns via static analysis and
+records them in one ledger, so technical debt is visible and counted
+instead of scattered across a codebase where nobody looks.
 
-`<HARD-GATE>`
+<HARD-GATE>
 CONSTRAINTS (Must follow):
-- Do NOT modify source files — read-only scan.
+- Do NOT modify source files — read-only scan. `fallow fix` exists but this skill never invokes it.
 - Do NOT delete or rewrite `debt.nav` entries — append-only.
-- Do NOT skip `no_trigger` markers — they are the rot-risk signal and must be flagged.
+- Do NOT invent findings for a language with no supported analyzer — skip and say so, don't approximate.
 - Do NOT cross repo boundaries — only files inside `$REPO_ROOT`.
-`</HARD-GATE>`
+</HARD-GATE>
 
-## Anti-Pattern: "The Quietly Rotting Shortcut"
+## Anti-Pattern: "Nobody Remembered to Flag It"
 
-A `nav:` comment without an upgrade path is a TODO in disguise.
-Without `/debt`, every shortcut stays visible only at its file:line —
-fine for one or two, invisible at scale. `/debt` makes the aggregate
-visible: how many shortcuts, where, how many are missing triggers, what
-the most common ceilings are.
+Debt that depends on a human remembering to leave a comment at the
+moment they wrote the shortcut always undercounts — legacy code
+predates the convention, and code written under deadline pressure is
+exactly the code least likely to get annotated. `/debt` instead finds
+what's actually there: dead code, duplication, complexity hotspots,
+circular dependencies, boundary violations. Detection doesn't depend
+on anyone's memory.
+
+## Language Support
+
+| Language | Tool | Status |
+|---|---|---|
+| TypeScript / JavaScript | [`fallow`](https://github.com/fallow-rs/fallow) via `npx fallow` | Supported |
+| Python, Go, Rust, others | — | Not yet — skip and report the gap, don't fake it |
+
+Adding a language means adding one section to Step 2 below with its
+own detection + invocation + parse logic. Do not build ahead of an
+actual project needing it (Ladder rung 1 — YAGNI).
 
 ## Process Summary
 
-1. **Detect repo root** — walk up from cwd looking for `.git/` or `.claude/`.
-2. **Scan source** — `grep -rnE '(^|\s)(#|//|/\*|--|;)\s*nav:' .` skipping `.git`, `node_modules`, `dist`, `build`, `.loop`, evidence directories.
-3. **Parse each hit** — extract `file`, `line`, raw comment, ceiling (text before the comma), upgrade path (text after).
-4. **Dedup** — read `.loop/memory/debt.nav`; skip entries that already exist for the same `file:line` (idempotent re-run).
-5. **Classify** — for each new entry: `no_trigger: true` if ceiling or upgrade is missing or empty; otherwise `no_trigger: false`.
-6. **Append** — write new entries to `debt.nav` (one JSON per line, append-only). Assign IDs `D-NNN` continuing from `index.last_debt_id`.
-7. **Update index** — bump `debt_count` and `last_debt_id` in `.loop/memory/index.json`.
-8. **Report** — print total scanned, total new, total skipped (already-tracked), no-trigger count, top ceilings.
+1. **Detect repo root and stack** — walk up for `.git/`; check for `package.json`/`tsconfig.json` to confirm TS/JS is present
+2. **Run the analyzer** — `npx fallow audit --format json --quiet` scoped to the goal's changed files if run from `/loop` step 24a-pre, or a full-repo `npx fallow --format json` if run standalone
+3. **Parse findings** — each finding becomes one candidate ledger entry
+4. **Dedup** — skip findings already tracked by fingerprint
+5. **Classify** — severity/category straight from fallow's own typed output; no reinterpretation
+6. **Append** — write new entries to `debt.nav`
+7. **Update index** — bump `debt_count` and `last_debt_id`
+8. **Report** — print counts by category, top offending files
 
 ## Checklist
 
-### 1. Detect Repo Root
-1. **Walk up** from cwd looking for `.git/` or `.claude/` directory.
-2. **Set `REPO_ROOT`** for the rest of the checklist.
+### 1. Detect Repo Root and Stack
+1. **Walk up** from cwd looking for `.git/` directory; set `REPO_ROOT`.
+2. **Check for TS/JS** — does `package.json` or `tsconfig.json` exist anywhere under `REPO_ROOT` (excluding `node_modules`)? If yes, TS/JS analysis runs. If the repo has no TS/JS at all, report "no supported language detected" and stop — do not fall back to scanning for anything else.
+3. **Note other languages present** (Python, Go, Rust files, etc.) but do not attempt to analyze them — report them under "not yet supported" in the final output so the founder knows the gap exists.
 
-### 2. Scan Source
-3. **Run grep:**
-   `grep -rnE '(^|\s)(#|//|/\*|--|;)\s*nav:' "$REPO_ROOT" \
-     --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist \
-     --exclude-dir=build --exclude-dir=evidence`
-   Note: do NOT exclude `.loop/` — goal source files live under
-   `.loop/goals/<goal-id>/src/` and contain the markers we want to
-   harvest. Do exclude `.loop/memory/` and `.loop/registry.json` etc.
-   (engine state, not source). Use a more targeted exclusion if the
-   shell grep supports it: `--exclude-dir=memory` (note: not all
-   greps support per-subdir exclusion; in that case post-filter to
-   drop paths starting with `.loop/memory/` or `.loop/active`).
-4. **Filter hits** — drop lines that don't match the comment-marker convention (e.g., prose mentioning "nav:" without being a code comment). Drop lines in `.loop/memory/` (the mistake/debt ledgers themselves may reference the word).
-5. **For each surviving hit:** record `{file, line, raw}`.
+### 2. Run the Analyzer (TypeScript/JavaScript)
+4. **Choose scope:**
+   - **From `/loop` step 24a-pre (post-goal-CLOSE):** run `npx fallow audit --gate all --format json --quiet --base <goal-base-sha>`, where `<goal-base-sha>` is the commit the goal branched from (recorded in `state.json` at goal start). **The `--base` flag is required** — `fallow audit` defaults to comparing against `master`/`main`, which is wrong whenever the goal wasn't branched from there, or when there is no meaningful diff yet (verified: without `--base` on a single-commit repo, `changed_files_count` came back `0` even with real dead code present).
+   - **Standalone founder invocation:** run `npx fallow --format json` (full pipeline) for a whole-repo view. This has a different top-level JSON shape than `audit` — see step 7.
+5. **Handle exit codes** — `0` = clean, `1` = findings present (expected, not an error), `2` = real tool error (report it, do not silently continue as if clean).
+6. **If `fallow` is not installed and `npx` cannot fetch it** (offline, registry blocked) — report the failure explicitly. Do not proceed with a partial or fabricated result.
 
-### 3. Parse Each Hit
-6. **Strip the comment prefix** (`#`, `//`, `/*`, `--`, `;`) and surrounding whitespace.
-7. **Strip the `nav:` marker** itself.
-8. **Split on the first comma:**
-   - `ceiling` = text before the first comma (trimmed)
-   - `upgrade_path` = text after the first comma (trimmed)
-9. **Empty ceiling or empty upgrade_path** → mark `no_trigger: true`.
-10. **Special case** — bare `nav: <single phrase>` (no comma at all): treat the whole phrase as the ceiling, `upgrade_path` is empty, `no_trigger: true`.
+### 3. Parse Findings
+
+**Verified schema (fallow 2.88.2, `schema_version: 7`) — the two commands nest findings differently:**
+
+- `npx fallow --format json` (full pipeline) → top-level `check` (dead code + circular deps + boundary violations, e.g. `check.unused_files[]`, `check.circular_dependencies[]`), `dupes` (→ `dupes.clone_groups[]`), `health` (→ `health.targets[]`, complexity/hotspot recommendations).
+- `npx fallow audit ...` (changed-file gate) → top-level `dead_code` (same sub-shape as `check` above, but scoped to the diff), `duplication` (→ `duplication.clone_groups[]`), `complexity` (→ `complexity.findings[]`), plus a `summary`/`attribution` block with aggregate counts only (no per-finding detail) when nothing changed.
+
+7. **For each finding, extract what's actually present — do not assume a uniform shape:**
+   - **Dead code** (`unused_files`, `unused_exports`, `unused_types`, `unused_dependencies`, `unused_enum_members`, `unused_class_members`, `circular_dependencies`, `re_export_cycles`, `boundary_violations` — one array per kind under `check`/`dead_code`): each entry has `path` (file-scoped, **no line number** — this is normal, not a parsing bug) plus kind-specific fields (e.g. `unused_files[]` has `actions[]`; `unused_exports[]` would carry the export name). Category = the array's own key name (e.g. `"unused_files"`), used verbatim.
+   - **Duplication** (`dupes.clone_groups[]` / `duplication.clone_groups[]`): each clone group lists the files/ranges involved. Category = `"duplication"`.
+   - **Complexity/health** (`health.targets[]` / `complexity.findings[]`): each entry has `path`, `category` (fallow's own, e.g. `"remove_dead_code"`), `recommendation`, `effort`, `confidence`, and an `evidence{}` object — use `recommendation` as the human-readable description.
+   - If `npx fallow schema` is available, run it once and prefer its typed manifest over this list — fallow versions may add fields; this skill's job is to read what's there, not force it into an invented flat shape.
+8. **Compute a fingerprint** per finding: `sha1(source_array_key + path + JSON.stringify(finding))` — path-level, not line-level, since line numbers aren't reliably present. This is the dedup key.
 
 ### 4. Dedup
-11. **Read `debt.nav`** — for each existing entry, extract `file:line`.
-12. **Build `seen_keys` set.**
-13. **Drop parsed hits whose `file:line` is already in `seen_keys`** — these are re-runs of the same shortcut.
+9. **Read `debt.nav`** — for each existing entry, extract its `fingerprint`.
+10. **Drop parsed findings whose fingerprint is already tracked.**
 
 ### 5. Classify
-14. **For each new (non-deduplicated) hit:**
-    - `id`: `D-NNN` where NNN = (current `last_debt_id` integer) + 1, in scan order
+11. **For each new finding**, build the ledger entry:
+    - `id`: `D-NNN` (string, e.g. `"D-003"`), where `NNN` continues from `index.last_debt_id` (an **integer**, not the ID string — see step 13)
     - `ts`: current UTC timestamp
-    - `goal_id`: if the file path contains `.loop/goals/<goal-id>/`, extract it; otherwise `null`
-    - `file`: relative path from `REPO_ROOT`
-    - `line`: integer
-    - `ceiling`: parsed ceiling (may be empty)
-    - `upgrade_path`: parsed upgrade path (may be empty)
-    - `no_trigger`: boolean
-    - `raw`: the original comment text (verbatim from source)
-    - `tags`: array derived from ceiling keywords (e.g., "O(n^2)", "global", "single-call", "naive")
+    - `goal_id`: the just-closed goal id if run from `/loop`, else `null`
+    - `source`: `"static_analysis:fallow"`
+    - `fingerprint`: from step 8
+    - `category`: the array key (`unused_files`, `circular_dependencies`, `duplication`, `remove_dead_code`, etc.) — fallow's own term, not a reinvented one
+    - `file`: the finding's `path`
+    - `line`: `null` unless the specific finding kind actually carries one — do not fabricate a value
+    - `description`: `recommendation` if present, else a short summary built from the finding's own fields (e.g. "unused file" for a bare `unused_files` entry)
+    - `tags`: array derived from `category`
 
 ### 6. Append
-15. **For each classified entry:** append a JSON line to `debt.nav`.
-16. **Update `.loop/memory/index.json`:**
-    - `debt_count` += new entries
-    - `last_debt_id` = max assigned `D-NNN`
-    - `last_updated` = current UTC timestamp
+12. **Append each new entry as a JSON line to `debt.nav`.**
+13. **Update `.loop/memory/index.json`:** `debt_count` += new entries, `last_debt_id` = **the integer `NNN`** of the highest assigned ID (e.g. `2`, not `"D-002"` — verified this ambiguity actually trips a fresh run if left unstated), `last_updated` = now.
 
 ### 7. Report
-17. **Print the report:**
+14. **Print:**
     ```
     /debt report
     ────────────
-    Scanned:      <N> files with nav: markers
-    New entries:  <M>
+    Language support: TypeScript/JavaScript (fallow)
+    Not yet supported: <other languages detected in repo, if any>
+
+    Scanned:      fallow audit, <N> files in scope
+    New findings: <M>
     Already tracked: <K>
-    No-trigger (rot risk): <R>
-    
-    Top ceilings:
-      1. <ceiling phrase> × <count>
-      2. ...
-    
+
+    By category:
+      dead-code:            <count>
+      duplication:          <count>
+      complexity:            <count>
+      circular-dependency:   <count>
+      boundary-violation:    <count>
+
     New entries:
-      <id>  <file>:<line>  ceiling="..."  upgrade="..."
-      ...
-    
-    No-trigger entries (must add upgrade path or delete):
-      <id>  <file>:<line>  raw=<comment text>
+      <id>  <category>  <file>:<line>  <description>
       ...
     ```
 
@@ -129,22 +139,26 @@ the most common ceilings are.
 
 ```dot
 digraph debt {
-    "Detect repo root" [shape=box];
-    "Scan for nav: markers" [shape=box];
-    "Parse each hit (ceiling + upgrade)" [shape=box];
+    "Detect repo root + stack" [shape=box];
+    "TS/JS present?" [shape=diamond];
+    "Report: no supported language" [shape=box];
+    "Run npx fallow (audit or full)" [shape=box];
+    "Parse findings + fingerprint" [shape=box];
     "Read existing debt.nav" [shape=box];
     "Drop already-tracked (dedup)" [shape=box];
-    "Classify no_trigger flag" [shape=box];
+    "Classify + build entries" [shape=box];
     "Append new entries to debt.nav" [shape=box];
     "Update index.json" [shape=box];
     "Print report" [shape=doublecircle];
 
-    "Detect repo root" -> "Scan for nav: markers";
-    "Scan for nav: markers" -> "Parse each hit (ceiling + upgrade)";
-    "Parse each hit (ceiling + upgrade)" -> "Read existing debt.nav";
+    "Detect repo root + stack" -> "TS/JS present?";
+    "TS/JS present?" -> "Report: no supported language" [label="no"];
+    "TS/JS present?" -> "Run npx fallow (audit or full)" [label="yes"];
+    "Run npx fallow (audit or full)" -> "Parse findings + fingerprint";
+    "Parse findings + fingerprint" -> "Read existing debt.nav";
     "Read existing debt.nav" -> "Drop already-tracked (dedup)";
-    "Drop already-tracked (dedup)" -> "Classify no_trigger flag";
-    "Classify no_trigger flag" -> "Append new entries to debt.nav";
+    "Drop already-tracked (dedup)" -> "Classify + build entries";
+    "Classify + build entries" -> "Append new entries to debt.nav";
     "Append new entries to debt.nav" -> "Update index.json";
     "Update index.json" -> "Print report";
 }
@@ -152,78 +166,40 @@ digraph debt {
 
 **The terminal state is the printed report.**
 
-## Comment Conventions Accepted
-
-The scanner accepts the most common comment markers:
-
-| Language family | Markers |
-|---|---|
-| Shell / Python / Ruby / YAML / TOML / INI | `#` |
-| C / C++ / Go / Java / JavaScript / TypeScript / Rust | `//`, `/* */` |
-| SQL / Lua / Haskell | `--`, `--` |
-| Lisp / Clojure | `;` |
-| HTML / XML | `<!-- -->` |
-
-If a stack uses a marker not in this list, add it to the regex in
-step 3. Do not invent conventions outside this list — consistency
-matters more than coverage.
-
-## Canonical Examples
-
-```js
-// nav: single-call inline. only inline when callsite count == 1
-// nav: O(n^2) scan, switch to indexed lookup when n > 10k
-// nav: global lock, per-account lock if throughput matters
-// nav: this exists
-/* nav: assumes sorted input, validate at entry if input becomes user-controlled */
-```
-
-```python
-# nav: single-call inline, extract when called twice
-# nav: hardcoded path, make configurable when reused
-```
-
-```sql
--- nav: no index, add when row count > 100k
-```
-
-A `nav:` comment with only a ceiling and no upgrade path is a
-**no-trigger** marker. The /debt report flags these as rot risk.
-Re-run the marker with `nav: <ceiling>, <upgrade>` to clear.
-
 ## Self-Review Checklist
 
 After running:
 
-1. **No duplicates** — every `file:line` in `debt.nav` is unique.
+1. **No duplicate fingerprints** in `debt.nav`.
 2. **IDs sequential** — `D-001`, `D-002`, ... with no gaps from re-runs.
-3. **`no_trigger` flag set correctly** — entries with missing ceiling OR upgrade are flagged.
-4. **`index.json` updated** — `debt_count` matches `debt.nav` line count; `last_debt_id` is the highest assigned.
-5. **No source files modified** — read-only scan.
-6. **Report printed** — counts and top ceilings visible.
+3. **`index.json` updated** — `debt_count` matches `debt.nav` line count; `last_debt_id` is the highest assigned.
+4. **No source files modified** — read-only scan; `fallow fix` was never invoked.
+5. **Unsupported languages reported, not silently skipped** — if the repo has Python/Go/Rust files, the report says so.
+6. **Report printed** — counts by category and new entries visible.
 
 ## Red Flags — STOP
 
-- About to modify a source file because a `nav:` comment looks wrong.
-- About to delete an entry from `debt.nav` because it's "out of date" — that's what `/loop` step 24a-pre is for (resolve via a new goal, not retroactive deletion).
-- About to invent an upgrade path for a `no_trigger` entry — that's the founder's call. Just flag it.
-- About to scan `.loop/` or `evidence/` directories — those are engine state, not source.
+- About to run `fallow fix` (or any auto-fix) — that's a founder decision via a new `/goal`, not this skill's job.
+- About to delete an entry from `debt.nav` because it looks stale — resolve via a new goal, not retroactive deletion.
+- About to approximate a finding for an unsupported language because "it's probably similar" — report the gap instead.
+- About to modify `.fallowrc.json` or any project config to suppress findings — that's the founder's call, not this skill's.
 
 ## Relationship to Other Skills
 
 | Skill | When it runs | Relationship |
 |---|---|---|
-| `/debt` | Founder invokes or `/loop` step 24a-pre dispatches | Harvests nav: comments; appends to `debt.nav` |
+| `/debt` | Founder invokes, or `/loop` step 24a-pre dispatches | Runs static analysis; appends findings to `debt.nav` |
 | `meta-review` | `/loop` step 24a | Reads `mistakes.nav` (what broke) — orthogonal to debt |
-| `/loop` step 24a-pre | Before META-REVIEW at every goal CLOSE | Dispatches `/debt` so the goal's shortcuts are harvested before reflection |
+| `/loop` step 24a-pre | Before META-REVIEW at every goal CLOSE | Dispatches `/debt` scoped to the goal's changes |
 | `/loop` step 24b (KB UPDATE) | After META-REVIEW | Updates `kb/principles.md` if the goal introduced a new principle pattern |
+| `/goal` | Founder-initiated, separately | The only place a `debt.nav` entry actually gets resolved — `/debt` never fixes anything itself |
 
 ## The Bottom Line
 
-**A shortcut is a promise: "we'll come back to this when X." Without
-the promise being recorded, the shortcut becomes a bug. `/debt` is
-the receipt.**
+**Debt that depends on someone remembering to flag it will always be
+undercounted. `/debt` finds what's actually there.**
 
-The skill that silently edits source to "fix" nav: comments is
-the skill that breaks the contract. Read, parse, append, report. The
-founder decides what to do with rot-risk entries — not this skill.
+The skill that silently "fixes" what it finds is the skill that breaks
+the contract. Detect, dedup, append, report. The founder decides what
+to do with each finding — usually by opening a `/goal` to resolve it —
+not this skill.

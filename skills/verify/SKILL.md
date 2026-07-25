@@ -64,11 +64,11 @@ You MUST create a task for each of these items and complete them in order:
 
 ### 2. Run Mechanical Checks
 5. **Execute every `verification_commands[]` entry** — each one in full, captured to `.loop/goals/<id>/evidence/tests/<command-slug>.txt` with exit code and tail of output
-6. **Mark each command** — `PASS` (exit 0, expected output), `FAIL` (exit ≠ 0 or unexpected output), or `SKIP` (command disabled by profile, with reason)
+6. **Mark each command** — `PASS` (exit 0, expected output), `FAIL` (exit ≠ 0 or unexpected output), or `SKIP` (command explicitly disabled for this goal's `completion_mode`, with reason)
 7. **If any mechanical check FAILs → INCOMPLETE** — emit remediation scope to the executor; do NOT proceed to verifier subagent dispatch with red checks (the verifier judges *criteria*, not commands; red commands are a separate, cheaper, deterministic failure mode)
 
 ### 3. Dispatch Verifier Subagent
-8. **Load the verifier subagent** — from `.claude/agents/verifier.md`; one isolated context per `/verify` invocation
+8. **Load the verifier subagent** — from `skills/verify/verifier.md`; one isolated context per `/verify` invocation
 9. **Pass the verifier only what it needs** — the contract (criteria list with weights, mandatory flags, confidence threshold, completion_mode), the evidence bundle paths, and pointer to the active goal's `.loop/goals/<id>/`
 10. **Receive per-criterion results** — each criterion as `{ satisfied: yes/no, weight, contribution, confidence (0–1), evidence_ref, note }` plus an overall confidence
 11. **Reject if the verifier tries to widen scope** — the verifier may not add new criteria, lower the threshold, or rewrite the contract. If it tries, return to step 9 with a narrower prompt.
@@ -87,7 +87,7 @@ You MUST create a task for each of these items and complete them in order:
 15. **Write a short human summary** — what passed, what didn't, what's needed before CLOSE
 
 ### 5. Route
-16. **`COMPLETE`** → return control to `/loop` so it can take the checkpoint → CLOSE path (deployment/closure approvals per profile policy)
+16. **`COMPLETE`** → return control to `/loop` so it can take the checkpoint → CLOSE path (deployment/closure approvals per `completion_mode`)
 17. **`INCOMPLETE`** → block CLOSE; emit a remediation task scoped to the unmet criteria; do NOT auto-resolve
 18. **`UNVERIFIED`** → block CLOSE; either (a) request an evidence-producing task (re-run a flaky command, capture a missing artifact) or (b) route the single unprovable criterion to human sign-off; do NOT mark COMPLETE by lowering confidence or omitting evidence
 
@@ -153,8 +153,7 @@ Adjudication rules:
 The threshold is declared in `contract.json`. Resolution order (FRAMEWORK_SPEC.md I5):
 
 1. Per-criterion override (rare; only when a single criterion genuinely needs a different bar)
-2. Per-profile default (in `.loop/profiles/<active>.md`)
-3. Per-completion-mode default: `strict → 0.8`, `shippable → 0.6`, `prototype → best-effort (recorded)`
+2. Per-completion-mode default: `strict → 0.8`, `shippable → 0.6`, `prototype → best-effort (recorded)`
 
 Never lower the threshold at verify time to make a result pass. The threshold was set so that *if* a criterion meets it, you can ship; *if* it doesn't, you can't. This is the load-bearing rule of the gate.
 
@@ -171,7 +170,7 @@ Never lower the threshold at verify time to make a result pass. The threshold wa
 
 `/loop` runs the `stop_gate` hook on every session end. The hook checks `state.json.gates.verify == COMPLETE`. If `/verify` has not run (or has run with verdict ≠ COMPLETE) since the last source edit, the hook **blocks the session from ending**. That is what makes "the agent claimed done but it wasn't" structurally impossible.
 
-`/loop` calls `/verify` at the VERIFY stage. `/verify` may also be called standalone by a human who wants to re-check on demand — that's the repeatability guarantee (FRAMEWORK_SPEC.md §11).
+`/loop` calls `/verify` at the VERIFY stage. `/verify` may also be called standalone by a human who wants to re-check on demand — that's the repeatability guarantee (FRAMEWORK_SPEC.md Section 11).
 
 ## Evidence Layout
 

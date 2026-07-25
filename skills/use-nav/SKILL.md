@@ -80,12 +80,14 @@ After the KB exists, use Nav in this order for any non-trivial build ("build X",
 |-------|---------------|---------------|
 | `/brainstorm` | First — every new problem | Clarify intent + write a spec before any work begins |
 | `/goal` | After brainstorm | Define done as a contract with acceptance criteria |
+| `/goal --research` | Instead of plain `/goal`, when you want it | Same as `/goal`, plus: validates a new-capability idea against the market (competitors, need, TAM, ICP, GTM) and gates the contract on your go/no-go, OR researches prior art for a non-trivial technical problem before `/plan` runs. Opt-in — omit the flag and `/goal` behaves exactly as it always has. |
 | `/plan` | After goal | Decompose the contract into a task DAG |
 | `/loop` | After plan | Execute tasks in waves; run /verify at each gate |
 | `/verify` | After loop | Gate on 6 reviewer dimensions; prove done |
+| `/portfolio` | On demand, any time | Cross-goal report: priority, risk, blockers — reads the whole registry, not just the active goal |
 | `/kb-init` | Once per project | Initialize the Knowledge Base (product, architecture, glossary, rules) |
 | `/kb-re-structure` | On demand | Re-organize founder notes into the KB |
-| `/debt` | After any goal | Harvest `nav:` comments from source into the debt ledger |
+| `/debt` | After any goal | Run static analysis (fallow for TS/JS) and record findings in the debt ledger |
 | `/meta-review` | After goal CLOSE | Append a self-review entry to `.loop/memory/patterns.md` |
 
 ---

@@ -4,7 +4,7 @@
 
 > **v2.3 placement:** the spec reopened to add Goal Classification, Product Lifecycle, Resource Allocation, and 4-dimensional success. These slot into existing phases — **Classification → Phase 2**; **Lifecycle, Resource Allocation, 4-dim success → Phase 3/4** — and change no phase's exit proof.
 >
-> **v2.3.1 correction:** the v2.3 roadmap listed parallel execution as Phase-3 Optional. **That was wrong for the founder's actual workload.** A 5-year-old React-JS → Next.js/TypeScript migration is the canonical real-work scenario, and serial dispatch makes the framework worse than `git commit` for that workload. **Parallel execution with `produces/consumes` is now Phase-2 Essential.** The wave-analyzer logic becomes part of `/loop`, not a Phase-3 add-on. See §9.
+> **v2.3.1 correction:** the v2.3 roadmap listed parallel execution as Phase-3 Optional. **That was wrong for the founder's actual workload.** A 5-year-old React-JS → Next.js/TypeScript migration is the canonical real-work scenario, and serial dispatch makes the framework worse than `git commit` for that workload. **Parallel execution with `produces/consumes` is now Phase-2 Essential.** The wave-analyzer logic becomes part of `/loop`, not a Phase-3 add-on. See Section 9.
 
 > **Prime directive:** the next goal is execution. Build the smallest thing that proves the central claim, run it on real work, and only then build the next layer. **Do not build Phase N+1 until Phase N is proven on real goals.**
 
@@ -27,12 +27,12 @@ The smallest system that proves the thesis — buildable in a weekend, **no suba
 
 | Kernel piece | Spec ref | Why it's irreducible |
 |--------------|----------|----------------------|
-| `contract.md` — criteria + `verification_commands` + `mandatory` | §6.1 | Defines "done" in writing, up front (I2). |
-| `state.json` + `journal` + `active` | §6.3 | Durable, resumable, single active goal (I1, I4). |
-| **`stop_gate` hook** running the verification commands | §5 | **The whole thesis:** the session cannot end while commands fail (I3, I7). |
-| `/goal` (clarify → contract → manual approve) | §3.1 | Turns a vague ask into a verifiable contract. |
-| `/loop` (serial: execute inline → run commands → write evidence → close) | §3.3 | Drives the work; obeys the gate. |
-| `/verify` (re-run commands standalone) | §3.4 | Anyone can re-check completion on demand (repeatability). |
+| `contract.md` — criteria + `verification_commands` + `mandatory` | Section 6.1 | Defines "done" in writing, up front (I2). |
+| `state.json` + `journal` + `active` | Section 6.3 | Durable, resumable, single active goal (I1, I4). |
+| **`stop_gate` hook** running the verification commands | Section 5 | **The whole thesis:** the session cannot end while commands fail (I3, I7). |
+| `/goal` (clarify → contract → manual approve) | Section 3.1 | Turns a vague ask into a verifiable contract. |
+| `/loop` (serial: execute inline → run commands → write evidence → close) | Section 3.3 | Drives the work; obeys the gate. |
+| `/verify` (re-run commands standalone) | Section 3.4 | Anyone can re-check completion on demand (repeatability). |
 | Bounded retry counter | I8 | Cost ceiling; escalates on exhaustion. |
 
 **What the MVP deliberately omits:** subagents, `plan`, modes/completion-modes, templates, backlog, governors (cost/value/EIG), challenge/research/prioritize, learning memory, product metrics, parallel, outcome/meta-review, approval policy beyond manual.
@@ -61,8 +61,8 @@ Phases mirror a founder's own maturation: **prove the gate → live daily across
 ### Phase 1 — The Spine *(essential; the MVP rounded out)*
 **Build order:** (1) memory schemas `contract/state/registry/active` → (2) `stop_gate` hook → (3) `/goal` intake → (4) `/loop` serial executor → (5) `/verify` → (6) `session_start` context loader → (7) `pre_tool_use` scope guard + `post_tool_use` lint (optional polish).
 **Live invariants:** I1, I2, I3, I4, I7, I8.
-**Not here:** everything in §2's omit list.
-**Exit:** MVP proof (§2) + the engine has managed at least one of its *own* Phase-2 tasks (first dogfood).
+**Not here:** everything in Section 2's omit list.
+**Exit:** MVP proof (Section 2) + the engine has managed at least one of its *own* Phase-2 tasks (first dogfood).
 
 ### Phase 2 — Daily Driver *(essential for solo-founder fit, including big migrations)*
 **Build order:**
@@ -78,11 +78,11 @@ Phases mirror a founder's own maturation: **prove the gate → live daily across
 **Exit:** the arc table's Phase-2 proof — **a migration-style goal with real wave parallelism**, run on ≥2 real products, with backlog + interrupt used for real.
 
 ### Phase 3 — Intelligence & Economics *(mostly optional; add per pain)*
-**Build order, by marginal proof value:** (1) **cost governor budgets + value/effort + EIG anti-perfectionism** (I9, I17) — stops waste, immediate ROI. (2) **researcher(+challenge)** + CHALLENGE/PRIORITIZE/RESEARCH — thinks before building. (3) **Resource Allocation model** (`resources.json` + priority = impact×confidence×alignment÷effort + focus-capacity WIP limit, I21) + **Product Lifecycle** prior (§0.3) — portfolio prioritization across products; pairs naturally with PRIORITIZE. (4) **learning memory** with decay/archival (I13) — reuse. (5) **dependency graph** in registry + **full profile-driven approval policy** + `production` profile (I10).
+**Build order, by marginal proof value:** (1) **cost governor budgets + value/effort + EIG anti-perfectionism** (I9, I17) — stops waste, immediate ROI. (2) **researcher(+challenge)** + CHALLENGE/PRIORITIZE/RESEARCH — thinks before building. (3) **Resource Allocation model** (`resources.json` + priority = impact×confidence×alignment÷effort + focus-capacity WIP limit, I21) + **Product Lifecycle** prior (Section 0.3) — portfolio prioritization across products; pairs naturally with PRIORITIZE. (4) **learning memory** with decay/archival (I13) — reuse. (5) **dependency graph** in registry + **full profile-driven approval policy** + `production` profile (I10).
 **Exit:** Phase-3 proof (a real reject/defer, a real reuse, a real early-stop).
 
 ### Phase 4 — Outcome Loop *(optional until products are live)*
-**Build order:** (1) **OUTCOME verification** + `outcome.md` wired to a real telemetry source. (2) **product-metrics memory** (+ `lifecycle` field; OUTCOME may recommend lifecycle advance, §0.3). (3) **META-REVIEW emitting 4-dimensional success** (technical/business/learning/strategic, §2.3) feeding PRIORITIZE priors. (4) full **RETROSPECTIVE** automation.
+**Build order:** (1) **OUTCOME verification** + `outcome.md` wired to a real telemetry source. (2) **product-metrics memory** (+ `lifecycle` field; OUTCOME may recommend lifecycle advance, Section 0.3). (3) **META-REVIEW emitting 4-dimensional success** (technical/business/learning/strategic, Section 2.3) feeding PRIORITIZE priors. (4) full **RETROSPECTIVE** automation.
 **Live invariants added:** I14.
 **Exit:** Phase-4 proof (one ACHIEVED, one NOT_ACHIEVED, and evidence that PRIORITIZE changed behavior as a result).
 
@@ -100,7 +100,7 @@ Phases mirror a founder's own maturation: **prove the gate → live daily across
 | executor / reviewer / verifier subagents | 2 | **Essential** | Independent judgment for non-mechanical criteria (I3 fully). |
 | `/plan` + PLAN/REVIEW (folder shape) | 2 | **Essential** | Scoped, reviewable units. Plans are folders: `00-overview.md` (DAG) + `NN-<phase>.md` (TDD steps) + `tracking.md` (live ledger the executor updates per step). |
 | **`produces`/`consumes` in plan** | 2 | **Essential** *(corrected in v2.3.1)* | Topological dependency signal; without this, wave analysis cannot work. |
-| **Wave-based execution in `/loop`** | 2 | **Essential** *(corrected in v2.3.1)* | Default for any non-trivial goal. Serial is per-goal opt-out. See §9. |
+| **Wave-based execution in `/loop`** | 2 | **Essential** *(corrected in v2.3.1)* | Default for any non-trivial goal. Serial is per-goal opt-out. See Section 9. |
 | **Worktree isolation per parallel task** | 2 | **Essential** *(corrected in v2.3.1)* | I11 enforcement. Without it, parallel is unsafe. |
 | Execution + completion modes, Founder Mode, templates | 2 | **Essential** *(for founder fit)* | Velocity-by-default; the whole v2.2 reframe. |
 | **CLASSIFY stage** (S2) | 2 | **Essential** *(founder)* | Auto-selects path + bar; low-confidence ⇒ confirm (I20). Pairs with modes/templates. |
@@ -114,7 +114,7 @@ Phases mirror a founder's own maturation: **prove the gate → live daily across
 | Learning memory (patterns/decay) | 3 | Optional | Compounding benefit; zero value on goal #1. |
 | Dependency graph + full approval policy + `production` | 3 | Optional | Needed only at multi-goal scale / for risky work. |
 | OUTCOME / META-REVIEW / product metrics | 4 | **Optional** | Requires live products + telemetry to mean anything. |
-| **4-dimensional success** (replaces `worth_it`) | 4 | **Optional** | Honest multi-axis read; only meaningful once OUTCOME exists (§2.3). |
+| **4-dimensional success** (replaces `worth_it`) | 4 | **Optional** | Honest multi-axis read; only meaningful once OUTCOME exists (Section 2.3). |
 
 **Rule of thumb:** Phases 1–2 are the product. Phases 3–4 are leverage you earn once 1–2 are proven.
 
@@ -147,7 +147,7 @@ Phases mirror a founder's own maturation: **prove the gate → live daily across
 3. **Kill/defer criteria:** if a Phase-3/4 capability isn't pulled by real pain after two weeks of use, defer it indefinitely — the spec keeps it on the shelf; you are not obligated to build the ceiling.
 4. **Protect the kernel:** no phase may weaken I1–I4 or I7. New modes lower *bars* (contractually, I16), never the *gate*.
 5. **One product first, then breadth:** prove Phase 1–2 on a single real product before exercising multi-product memory/prioritization (Phase 3+).
-6. **Default to the real-work shape:** if a default works for toy goals but fails for migration goals, it's the wrong default. Phase 2's exit proof is a migration (see §9), not a one-line patch.
+6. **Default to the real-work shape:** if a default works for toy goals but fails for migration goals, it's the wrong default. Phase 2's exit proof is a migration (see Section 9), not a one-line patch.
 
 ---
 

@@ -64,7 +64,7 @@ will move the reference here.
   `<repo-root>/.claude/worktrees/<task-id>/` on a `worktree-<task-id>`
   branch; auto-cleaned if no changes made.
 - Cross-reference from `skills/loop/SKILL.md` step 11: *"See
-  `skills/_adapters/claude-code/README.md` §1 for the isolation
+  `skills/_adapters/claude-code/README.md` Section 1 for the isolation
   primitive."*
 
 ---
@@ -212,8 +212,8 @@ Nav currently ships:
 
 ### Today (Slice 2, inline)
 
-- **Where:** `.claude/settings.json` (full file is shown in §2 above).
-- **Where:** `.claude/settings.local.json` (full file is shown in §3
+- **Where:** `.claude/settings.json` (full file is shown in Section 2 above).
+- **Where:** `.claude/settings.local.json` (full file is shown in Section 3
   above).
 
 ### Future slice — would move here

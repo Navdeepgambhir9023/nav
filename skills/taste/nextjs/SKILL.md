@@ -46,7 +46,7 @@ If the path matches none of the above, the skill is silent.
 Each rule below is a grep pattern. The hook soft-warns when
 the proposed edit matches. The list mirrors the forbidden
 patterns in `kb/architecture-packs/nextjs.md` (Decision
-prompts: §1.4).
+prompts: Section 1.4).
 
 ### 1. `'use client'` inside `app/**/layout.tsx` (server-component boundary violation)
 

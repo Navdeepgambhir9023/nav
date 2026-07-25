@@ -1,5 +1,5 @@
 """
-Planning-boundary drift check (spec §1.3, AC-11).
+Planning-boundary drift check (spec Section 1.3, AC-11).
 
 Pure function of file contents and mtimes — no LLM, no network.
 

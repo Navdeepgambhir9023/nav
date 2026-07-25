@@ -7,8 +7,9 @@ close the loop until an independent verifier agrees the contract is
 satisfied.
 
 It is harness-aware (reads `CLAUDE.md` or `AGENT.md`) and portable across
-the `kb/` knowledge base — your project's truth travels with the repo,
-so any agent session starts informed, not cold.
+a `kb/` knowledge base you create in *your* project — your project's
+truth travels with the repo, so any agent session starts informed,
+not cold.
 
 ## Install
 
@@ -28,10 +29,10 @@ first:
 ```
 
 That's it. No clone, no `npm install`, no path configuration. The
-plugin ships as a bundle of skills (`/goal`, `/plan`, `/loop`,
-`/verify`, `/kb-init`, `/debt`, and friends) and is namespaced under
-`nav:` — invoke them as `/nav:goal`, `/nav:plan`, `/nav:loop`,
-`/nav:verify`.
+plugin ships as a bundle of skills (`/brainstorm`, `/goal`, `/plan`,
+`/loop`, `/verify`, `/kb-init`, `/debt`, `/portfolio`, and friends) and
+is namespaced under `nav:` — invoke them as `/nav:goal`, `/nav:plan`,
+`/nav:loop`, `/nav:verify`.
 
 ## What you do with it
 
@@ -65,11 +66,9 @@ read by every agent session so you never repeat yourself.
 This creates `kb/product.md`, `kb/architecture.md`, `kb/rules.md`,
 `kb/glossary.md`, `kb/decisions.md`, and a `kb/README.md` index —
 each with prompt-only scaffolds. **The skill does not fill them in.
-The content is yours.**
-
-> Working in this repo (Nav itself)? The KB already exists, populated
-> with Nav's own product truth. Read `kb/` to see what a populated KB
-> looks like.
+The content is yours.** The scaffold templates themselves live in
+`skills/kb-init/scaffolds/` if you want to see their shape before
+running the skill.
 
 ### 2. Fill the KB for your project
 
@@ -82,9 +81,7 @@ Nav:
 - `kb/glossary.md` — terms a new reader needs defined
 - `kb/decisions.md` — non-obvious choices captured at decision time
 
-The scaffold headings tell you what belongs in each file. The KB
-files in this repo (Nav's own) are the reference shape when populated
-— but their content is Nav's, not yours.
+The scaffold headings tell you what belongs in each file.
 
 If you have free-form notes (design docs, Slack dumps, voice memos),
 dump them in a folder and run `/nav:kb-re-structure` to organize them
@@ -112,23 +109,39 @@ contract's declared bar. Every other verdict (`INCOMPLETE`,
 `UNVERIFIED`, `BLOCKED`, `ESCALATED`) keeps the goal open with a
 specific reason.
 
+**Optional, on demand:**
+
+```
+/nav:goal --research   # before writing the contract, validate a new-capability
+                        # idea against the market (competitors, need, TAM, ICP,
+                        # GTM) or research prior art for a non-trivial technical
+                        # problem — gates on your go/no-go for market-validation
+                        # goals, advisory-only for technical ones. Off by default.
+/nav:debt              # run static analysis (fallow, TS/JS) for antipatterns —
+                        # also runs automatically at every goal close
+/nav:portfolio         # cross-goal report: priority, risk, blockers across the
+                        # whole registry, not just the active goal
+```
+
 ## What ships in the plugin
 
 ```
 nav/
 ├── skills/                 # the framework: /goal, /plan, /loop, /verify, /kb-init, ...
-│   ├── goal/               # intake → contract
+│   ├── brainstorm/         # clarify intent + write a spec before any goal work
+│   ├── goal/               # intake → contract (supports --research, see below)
 │   ├── plan/               # contract → foldered plan with TDD steps + tracking ledger
 │   ├── loop/               # waves → executor + reviewer + verify gate + close
 │   ├── verify/             # whole-contract gate (independent verdict)
-│   ├── kb-init/            # KB scaffolding (creates empty files for you to fill)
+│   ├── kb-init/            # KB scaffolding — scaffolds/ holds the shipped templates
 │   ├── kb-re-structure/    # reorganize free-form notes into canonical KB shape
-│   ├── debt/               # harvest `nav:` shortcut comments into the debt ledger
-│   └── meta-review/        # framework memory: mistakes, patterns, rules derived from runs
+│   ├── debt/               # static-analysis antipattern detection into the debt ledger
+│   ├── portfolio/          # cross-goal priority/risk/blocker report (Manager lens)
+│   ├── meta-review/        # framework memory: mistakes, patterns, rules derived from runs
+│   └── use-nav/            # onboarding — read first if starting a new conversation
 ├── apps/web/               # React app rendering the framework's flowcharts, walkthroughs, prompts
 ├── tools/                  # smoke drivers (multi-task parallel wave test + journal fixture)
 ├── scripts/                # engine e2e helpers (loop_smoke.py walks ACTIVE → COMPLETE)
-├── kb/                     # this repo's own KB (Nav dogfooding itself)
 ├── CLAUDE.md               # agent entry-point (KB reference + project rules)
 ├── FRAMEWORK_SPEC.md       # the formal spec: invariants, contract schema, gate semantics
 ├── ROADMAP.md              # where the framework is going
@@ -137,8 +150,11 @@ nav/
 ```
 
 When you install the plugin in *your* project, the framework creates
-`.loop/` (runtime state, memory, registry) and a `.claude/` harness
-wiring the first time you run `/nav:goal`.
+`.loop/` (runtime state, memory, registry, lens definitions) and a
+`.claude/` harness wiring the first time you run `/nav:goal`. It also
+creates `kb/` — *your* project's own Knowledge Base — the first time
+you run `/nav:kb-init`; this repo (Nav's own source) does not ship a
+populated `kb/` itself.
 
 ## The loop at a glance
 
@@ -166,16 +182,23 @@ reviewer/verifier judgment. The framework never auto-completes.
 - **The verify gate is structural.** `state.json.gates.verify` must
   read `COMPLETE` before a goal closes. Lowering the bar after the
   fact is forbidden.
-- **Shortcuts are tracked, not hidden.** Code below the Ladder's
-  rung 6 carries a `nav:` comment with a ceiling and upgrade path.
-  `/nav:debt` harvests them at every goal close.
+- **Antipatterns are detected, not hoped away.** `/nav:debt` runs
+  static analysis (fallow for TS/JS) at every goal close and tracks
+  what it finds — dead code, duplication, complexity hotspots — in
+  `.loop/memory/debt.nav`.
+- **Research is opt-in, not automatic.** Lenses (`.loop/lenses/`) are
+  specialist behaviors Nav dispatches, never a mode you manually pick.
+  Pass `--research` to `/nav:goal` to have it validate a new-capability
+  idea against the market, or research prior art for a non-trivial
+  technical problem, before the contract is written. Omit it and
+  `/nav:goal` behaves exactly as it always has.
 
 ## Learn more
 
 - `FRAMEWORK_SPEC.md` — formal invariants, contract schema, gate semantics
 - `ROADMAP.md` — what's next
 - `CLAUDE.md` — agent entry-point (KB reference)
-- `kb/` — the Knowledge Base
+- `kb/` — *your* project's Knowledge Base, created by `/nav:kb-init`
 - `skills/*/SKILL.md` — one file per skill, the procedural spec
 - `apps/web/` — the React app renders flowcharts, walkthroughs, and
   the prompt catalog

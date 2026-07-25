@@ -1,9 +1,9 @@
 ---
 name: goal
-description: "You MUST use this skill when a user starts a new goal — clarifying intent, classifying the work, writing a verifiable contract, and registering it in the active goal registry. Runs before /plan and /loop. Never start building on a vague request."
+description: "You MUST use this skill when a user starts a new goal — clarifying intent, classifying the work, writing a verifiable contract, and registering it in the active goal registry. Runs before /plan and /loop. Never start building on a vague request. Pass --research to have Nav validate a new-capability idea against the market, or research a non-trivial technical problem, before the contract is written."
 metadata:
   version: "1"
-  tags: "intake,clarify,contract"
+  tags: "intake,clarify,contract,research"
   entrypoints: "/goal"
   author: "nav"
 ---
@@ -29,6 +29,7 @@ CRITICAL CONSTRAINTS (Must follow):
 - Do NOT invoke /plan, /loop, /verify, or any implementation skill until the contract is APPROVED and the registry entry points at it.
 - Do NOT write code, scaffold a project, modify source, or take any irreversible action during intake.
 - The contract is the single source of truth for "done." It must be **complete, approved, and verified-as-verifiable** before the engine may run.
+- If `--research` produced a market-validation trigger, do NOT proceed past the `PENDING_VALIDATION` gate without an explicit founder go/no-go/modify response.
 </HARD-GATE>
 
 ## Anti-Pattern: "This Is Too Simple To Need A Contract"
@@ -37,52 +38,85 @@ Every goal goes through this skill. A one-line tweak, a config change, a single-
 
 A short contract (one or two criteria, prototype bar) is still a contract. The rigor scales; the discipline does not.
 
+## `--research` flag
+
+`/goal` behaves exactly as documented below with no research step, unless invoked as `/goal --research <description>`. The flag turns on lens classification (step 1b), Researcher (step 1c), and the market-validation gate (step 1d) for this invocation. Without it, intake goes straight from Context & Discovery to Clarify, same as always.
+
+This is opt-in by design: a founder who already knows the market and the technical approach shouldn't pay the cost of research they don't need. See `.loop/lenses/researcher.md` for what Researcher actually does.
+
 ## Process Summary
 
-1. **Context & Discovery** — understand current state, load profile, find similar prior goals
-2. **Clarify** — ask one question at a time until no blocking ambiguity remains
-3. **Classify** — propose the five-tuple, confirm with user if confidence < threshold
-4. **Contract** — write `contract.md` + `contract.json` (sidecar) for verifier, commit, request approval
-5. **Register** — write the goal entry, set `.loop/active`, hand off to `/plan` or `/loop`
+1. **Context & Discovery** — understand current state, load lens definitions, find similar prior goals
+2. **Lens classification** (only if `--research`) — determine whether the goal is a new-capability idea (market-validation trigger), a non-trivial technical problem (technical trigger), or neither
+3. **Researcher runs** (only if a trigger fired) — market or technical research, written to `research.md`
+4. **Gate** (market-validation trigger only) — halt for founder go/no-go/modify before continuing
+5. **Clarify** — ask one question at a time until no blocking ambiguity remains
+6. **Classify** — propose the five-tuple, confirm with user if confidence < threshold
+7. **Contract** — write `contract.md` + `contract.json` (sidecar) for verifier, commit, request approval
+8. **Register** — write the goal entry, set `.loop/active`, hand off to `/plan` or `/loop`
 
 ## Checklist
 
 You MUST create a task for each of these items and complete them in order:
 
 ### 1. Context & Discovery
-1. **Load Nav policy** — read `CLAUDE.md` (if present) and the active profile from `.loop/profiles/` (default: `founder`)
+1. **Load Nav policy** — read `CLAUDE.md` (if present) and the lens definitions from `.loop/lenses/` (used only if `--research` was passed)
 2. **Check the registry** — read `.loop/registry.json`; do not start a new goal while one is `ACTIVE`
 3. **Look up similar prior goals** — if memory products or patterns are present, scan for analogous goals to seed estimates and acceptance phrasing
 4. **Confirm product context** — if the goal mentions a product, read its entry under `.loop/memory/products/<product>/` (lifecycle, metrics, recent goals)
 
-### 2. Clarify
-5. **Ask clarifying questions one at a time** — prefer `AskUserQuestion` (multi-choice) over open-ended. Focus on: business outcome, scope, success criteria, non-negotiables
-6. **Stop asking when there is no blocking ambiguity** — record residual assumptions in the contract rather than asking
+### 2. Lens Classification (only if `--research`)
+5. **Run the classification checklist** (see "Classifying with Research" below) against the request. Result is one of: market-validation trigger, technical trigger, or no trigger.
+6. **No trigger** — skip straight to step 5 (Clarify), same as if `--research` had not been passed.
+7. **Ambiguous** (doesn't cleanly match either trigger) — fall through to the existing confidence<threshold confirmation pattern (step 12): ask the founder directly rather than guessing.
 
-### 3. Classify
-7. **Propose the five-tuple** — `{taxonomy, execution_mode, completion_mode, template, confidence}` plus the lifecycle-aware mode defaults from `§0.3` of FRAMEWORK_SPEC.md
-8. **Confirm with the user if confidence < threshold (profile default 0.7)** — never silently proceed on an uncertain classification
-9. **Check resource capacity** — read `.loop/resources.json` (if present); flag in the contract if committing would exceed `hours`/`token_budget`/`focus_capacity`
+### 3. Researcher (only if a trigger fired)
+8. **Run Researcher** per `.loop/lenses/researcher.md` for the fired trigger. Market-validation trigger: research competitors/need/TAM/ICP/GTM via WebSearch/WebFetch, produce a scorecard. Technical trigger: research prior art / how others solved this class of problem, compare 2-3 approaches, recommend one.
+9. **Human-in-the-loop mid-research** — if Researcher discovers something that changes the picture (e.g. a "technical" goal turns out to expose new user-facing behavior), surface it to the founder as a question immediately; do not decide alone. Log the exchange to `open_questions_asked` in `research.md`.
+10. **Write `.loop/goals/<goal-id>/research.md`** — JSON content per the schema in `.loop/lenses/researcher.md`. No time or cost cap on this step — see "Why no research budget" below.
 
-### 4. Contract
-10. **Write `contract.md`** to `.loop/goals/<goal-id>/` with frontmatter + every section required by FRAMEWORK_SPEC.md §6.1 (including `business_outcome`, weighted criteria with `mandatory` flags, `verification_commands[]`, `confidence_threshold`, `budgets`, `completion_mode`)
-11. **Write the sidecar `contract.json`** — same goal, machine-readable. Must contain every criterion's `verification_method` and `evidence_required` so the verifier can read it without parsing markdown
-12. **Commit the contract files** — atomic commit; status moves to `PROPOSED` (registry) → `ACTIVE` (registry) only on human approval
-13. **Self-review** — placeholders, contradictions, ambiguity, scope; fix inline (mirror brainstorming's self-review loop)
-14. **User reviews the contract** — ask user to read `.loop/goals/<goal-id>/contract.md` and approve, revise, or reject
+### 4. Gate (market-validation trigger only)
+11. **Halt** — set contract status to `PENDING_VALIDATION`, present `research.md`'s findings and scorecard to the founder, and wait for an explicit response:
+    - **Go** → status moves toward `ACTIVE` once the contract is written and approved (step 15); continue to Clarify.
+    - **No-go** → close the goal as rejected, log it, stop. Do not continue to Clarify.
+    - **Modify** → ask the founder whether the new direction changes what's being built. If yes, re-run Researcher (step 8) and overwrite `research.md` — do not keep the stale version. If no, keep the existing `research.md` and continue to Clarify. `--research` stays in effect for the rest of this invocation either way.
+- Technical trigger does **not** gate — proceed straight to Clarify once `research.md` is written; `/plan` will read it later.
 
-### 5. Register
-15. **Update `.loop/registry.json`** — append the goal entry with `taxonomy, mode, classification_confidence, depends_on, status:ACTIVE`, set `outcome_status:n/a` and the four success fields to `pending`
-16. **Set `.loop/active`** to this goal id (enforces I1 — one active goal)
-17. **Hand off** — invoke `/plan` for execution modes that need a plan, or `/loop` for prototype/maintenance; do not start either until this skill has exited
+### 5. Clarify
+12. **Ask clarifying questions one at a time** — prefer `AskUserQuestion` (multi-choice) over open-ended. Focus on: business outcome, scope, success criteria, non-negotiables
+13. **Stop asking when there is no blocking ambiguity** — record residual assumptions in the contract rather than asking
+
+### 6. Classify
+14. **Propose the five-tuple** — `{taxonomy, execution_mode, completion_mode, template, confidence}` plus the lifecycle-aware mode defaults from `Section 0.3` of FRAMEWORK_SPEC.md
+15. **Confirm with the user if confidence < threshold (default 0.7)** — never silently proceed on an uncertain classification. This is also where an ambiguous lens-classification result (step 7) gets resolved, if one is still open.
+16. **Check resource capacity** — read `.loop/resources.json` (if present); flag in the contract if committing would exceed `hours`/`token_budget`/`focus_capacity`
+
+### 7. Contract
+17. **Write `contract.md`** to `.loop/goals/<goal-id>/` with frontmatter + every section required by FRAMEWORK_SPEC.md Section 6.1 (including `business_outcome`, weighted criteria with `mandatory` flags, `verification_commands[]`, `confidence_threshold`, `budgets`, `completion_mode`). If `research.md` exists, its summary informs `business_outcome` and `assumptions[]`.
+18. **Write the sidecar `contract.json`** — same goal, machine-readable. Must contain every criterion's `verification_method` and `evidence_required` so the verifier can read it without parsing markdown
+19. **Commit the contract files** — atomic commit; status moves to `PROPOSED` (registry) → `ACTIVE` (registry) only on human approval
+20. **Self-review** — placeholders, contradictions, ambiguity, scope; fix inline (mirror brainstorming's self-review loop)
+21. **User reviews the contract** — ask user to read `.loop/goals/<goal-id>/contract.md` and approve, revise, or reject
+
+### 8. Register
+22. **Update `.loop/registry.json`** — append the goal entry with `taxonomy, mode, classification_confidence, depends_on, status:ACTIVE`, set `outcome_status:n/a` and the four success fields to `pending`
+23. **Set `.loop/active`** to this goal id (enforces I1 — one active goal)
+24. **Hand off** — invoke `/plan` for execution modes that need a plan, or `/loop` for prototype/maintenance; do not start either until this skill has exited. `/plan` reads `research.md` if present as an additional input.
 
 ## Process Flow
 
 ```dot
 digraph goal_intake {
-    "Load policy + profile"    [shape=box];
+    "Load policy + lens defs"  [shape=box];
     "Goal already ACTIVE?"     [shape=diamond];
     "Block: complete/close existing goal first" [shape=box];
+    "--research passed?"       [shape=diamond];
+    "Classify lens trigger"    [shape=box];
+    "Trigger fired?"           [shape=diamond];
+    "Run Researcher, write research.md" [shape=box];
+    "Market-validation trigger?" [shape=diamond];
+    "Gate: founder go/no-go/modify" [shape=diamond];
+    "Close: rejected"          [shape=box];
     "Clarify (one Q at a time)" [shape=box];
     "Blocking ambiguity remains?" [shape=diamond];
     "Propose classification 5-tuple + confidence" [shape=box];
@@ -94,9 +128,19 @@ digraph goal_intake {
     "Approve: ACTIVE + register + set active pointer" [shape=doublecircle];
     "Reject: revise (back to Clarify)" [shape=box];
 
-    "Load policy + profile" -> "Goal already ACTIVE?";
+    "Load policy + lens defs" -> "Goal already ACTIVE?";
     "Goal already ACTIVE?" -> "Block: complete/close existing goal first" [label="yes"];
-    "Goal already ACTIVE?" -> "Clarify (one Q at a time)" [label="no"];
+    "Goal already ACTIVE?" -> "--research passed?" [label="no"];
+    "--research passed?" -> "Classify lens trigger" [label="yes"];
+    "--research passed?" -> "Clarify (one Q at a time)" [label="no"];
+    "Classify lens trigger" -> "Trigger fired?";
+    "Trigger fired?" -> "Clarify (one Q at a time)" [label="no"];
+    "Trigger fired?" -> "Run Researcher, write research.md" [label="yes"];
+    "Run Researcher, write research.md" -> "Market-validation trigger?";
+    "Market-validation trigger?" -> "Clarify (one Q at a time)" [label="no (technical, advisory)"];
+    "Market-validation trigger?" -> "Gate: founder go/no-go/modify" [label="yes"];
+    "Gate: founder go/no-go/modify" -> "Clarify (one Q at a time)" [label="go / modify-no-change"];
+    "Gate: founder go/no-go/modify" -> "Close: rejected" [label="no-go"];
     "Clarify (one Q at a time)" -> "Blocking ambiguity remains?";
     "Blocking ambiguity remains?" -> "Clarify (one Q at a time)" [label="yes"];
     "Blocking ambiguity remains?" -> "Propose classification 5-tuple + confidence" [label="no"];
@@ -114,7 +158,7 @@ digraph goal_intake {
 **The terminal state is a registered ACTIVE goal.** Do NOT invoke /plan or /loop before that. The workflow is:
 
 ```
-/goal → /plan (or directly /loop for prototype/maintenance) → /loop → /verify → META-REVIEW
+/goal [--research] → /plan (or directly /loop for prototype/maintenance) → /loop → /verify → META-REVIEW
 ```
 
 After /goal exits, the active contract is the source of truth. Nothing else may redefine "done" until the next RECONTRACT.
@@ -124,13 +168,28 @@ After /goal exits, the active contract is the source of truth. Nothing else may 
 **Loading policy and context:**
 
 - Read `CLAUDE.md` for project-level rules (per FRAMEWORK_SPEC.md I5 — project CLAUDE.md is a completion layer resolved into the contract).
-- Read the active profile from `.loop/profiles/<active>.md`. Default to `founder` if none is set. The profile sets default `execution_mode`, `completion_mode`, `confidence_threshold`, and the approval policy.
+- Load `.loop/lenses/researcher.md` (only needed if `--research` was passed).
 - If `.loop/resources.json` exists, note `hours`, `token_budget`, `focus_capacity` — you will need them at hand-off (I21).
 - If `.loop/registry.json` has prior goals for the same product, glance at their four success verdicts (`technical_success`, `business_success`, `learning_success`, `strategic_success`) — they inform estimates and prior-similar scoring.
 
+**Classifying with Research (only if `--research` was passed):**
+
+Deterministic checklist, run once, before Clarify:
+
+| Condition | Trigger |
+|---|---|
+| Goal introduces new user-facing capability (new feature, new product, new integration surface) | Researcher — market-validation |
+| Goal is a bug fix or technical problem AND (root cause is unclear OR it touches trust-boundary code per `kb/principles.md`'s Ladder exceptions — auth, payment, data-loss paths, or otherwise high blast-radius) | Researcher — technical |
+| Neither of the above | No trigger — proceed to Clarify directly |
+| Ambiguous (doesn't cleanly match either row) | Fall through to the confidence<threshold confirmation pattern (step 15) |
+
+Root-cause clarity and blast-radius are both checked — a bug escalates to Researcher if *either* signal fires.
+
+**Why no research budget:** intake taking longer when `--research` is used is accepted by design. Correctly understanding what the founder needs is the highest-leverage step in the whole pipeline — most downstream waste traces back to an unclear or wrong goal, not a slow one. Researcher runs until it has enough to present, not until a budget expires. If WebSearch/WebFetch fail partway through, Researcher reports what it could and could not verify rather than proceeding silently; the market-validation gate still halts on partial information.
+
 **Clarifying:**
 
-- One question at a time. Prefer `AskUserQuestion` multi-choice. Avoid asking things you can answer from context (existing code, prior goals, the profile, the product's lifecycle).
+- One question at a time. Prefer `AskUserQuestion` multi-choice. Avoid asking things you can answer from context (existing code, prior goals, `research.md` if present, the product's lifecycle).
 - The minimum information needed before you can write a contract:
   1. **Business outcome** (what user-visible change in the world is this for?)
   2. **Scope** (in/out)
@@ -142,23 +201,22 @@ After /goal exits, the active contract is the source of truth. Nothing else may 
 
 - The five-tuple:
   - `taxonomy` ∈ {product, engineering, research, operations}
-  - `execution_mode` ∈ {prototype, feature, production, research, maintenance} — apply lifecycle-aware defaults (FRAMEWORK_SPEC.md §0.3)
-  - `completion_mode` ∈ {strict, shippable, prototype} — tied to `execution_mode` by profile defaults
+  - `execution_mode` ∈ {prototype, feature, production, research, maintenance} — apply lifecycle-aware defaults (FRAMEWORK_SPEC.md Section 0.3)
+  - `completion_mode` ∈ {strict, shippable, prototype} — tied to `execution_mode`
   - `template` ∈ {crud-feature, bugfix, landing-page, refactor, data-migration, api-integration, new-product-scaffold, ...} — pick from `.loop/templates/`; null is acceptable for novel shapes
-  - `confidence` ∈ [0, 1] — your honest read; below profile threshold triggers user confirmation
+  - `confidence` ∈ [0, 1] — your honest read; below threshold triggers user confirmation
 - Confirm only the fields you're uncertain about. Don't make the user re-approve fields you're confident in.
 
 **Writing the contract:**
 
-The contract is two files: a markdown document for humans and a sidecar JSON for the verifier. Both are written atomically. Schema details live in FRAMEWORK_SPEC.md §6.1 — the most load-bearing sections:
+The contract is two files: a markdown document for humans and a sidecar JSON for the verifier. Both are written atomically. Schema details live in FRAMEWORK_SPEC.md Section 6.1 — the most load-bearing sections:
 
 ```yaml
 ---
 id: <goal-id>
 title: <short>
-status: PROPOSED | ACTIVE | CLOSED
+status: PROPOSED | PENDING_VALIDATION | ACTIVE | CLOSED
 schema: 1          # FRAMEWORK_SPEC version
-profile: founder   # which profile was active
 classification:
   taxonomy: ...
   execution_mode: ...
@@ -192,7 +250,7 @@ The `contract.json` sidecar is the same data in machine form, validated by `/loo
 
 **Registering:**
 
-- The registry entry is what `/loop` reads to know what to work on. Status field transitions: `PROPOSED → ACTIVE → CLOSED` (or `BLOCKED` / `ESCALATED` mid-execution; `CANCELLED` on interrupt).
+- The registry entry is what `/loop` reads to know what to work on. Status field transitions: `PROPOSED → (PENDING_VALIDATION →) ACTIVE → CLOSED` (or `BLOCKED` / `ESCALATED` mid-execution; `CANCELLED` on interrupt or gate no-go).
 - The `.loop/active` file holds a single goal id and enforces I1 (one active goal at a time). If a different goal is already active, this skill halts at step 2.
 - On approval, the four success fields in the registry entry default to `pending`; they get populated by META-REVIEW after CLOSE.
 
@@ -200,14 +258,15 @@ The `contract.json` sidecar is the same data in machine form, validated by `/loo
 
 - **One question at a time** — don't overwhelm the founder
 - **Multi-choice preferred** — easier to answer than open-ended
-- **Profile-first** — the profile carries the founder's defaults; don't re-ask what the profile already says
+- **Research is opt-in, not automatic** — `--research` triggers it; nothing is forced on a founder who already knows the market and the approach
+- **Human-in-the-loop over self-escalation** — if Researcher finds something that reframes the goal, it asks, it doesn't decide alone
 - **Classify before contract** — the classification sets the bar; the contract must align with it
 - **Sidecar JSON is the gate's contract** — `/verify` reads `contract.json`, not the markdown. The markdown is for the founder; the JSON is for the verifier.
 - **Version-bound approvals** — once ACTIVE, change = `version++` + RECONTRACT. The verifier will re-check the version on every gate.
 
 ## Resource Allocation Hand-off
 
-At step 9, if `resources.json` is present and committing this goal would exceed `hours`, `token_budget`, or `focus_capacity`:
+At step 16, if `resources.json` is present and committing this goal would exceed `hours`, `token_budget`, or `focus_capacity`:
 
 - Flag the capacity conflict in the contract's `constraints[]` (with the resource name and the deficit).
 - Recommend the founder either raise resources (RECONTRACT after close) or drop a lower-priority active commitment.
@@ -217,9 +276,10 @@ At step 9, if `resources.json` is present and committing this goal would exceed 
 
 | Skill | When it runs | Inputs from `/goal` |
 |-------|--------------|----------------------|
-| `/plan` | After `/goal` (unless prototype/maintenance) | ACTIVE contract |
+| `/plan` | After `/goal` (unless prototype/maintenance) | ACTIVE contract, `research.md` if present |
 | `/loop` | After `/plan` (or directly) | ACTIVE contract, plan |
-| `/verify` | At every claim of completion, and standalone on demand | ACTIVE contract (reads `contract.json`) |
+| `/verify` | At every claim of completion, and standalone on demand | ACTIVE contract (reads `contract.json`) — never `research.md`; validating the idea and verifying the build are separate concerns |
+| `/portfolio` | On demand, independent of any single goal | `.loop/registry.json` across all goals |
 | META-REVIEW (in `/loop`) | After CLOSE | ACTIVE contract, OUTCOME evidence, four feedback loops |
 
 ## The Bottom Line
@@ -227,4 +287,3 @@ At step 9, if `resources.json` is present and committing this goal would exceed 
 **No engine start until the contract is ACTIVE, approved, and registered.**
 
 A goal without a contract is a wish. A contract without verification is theater. This skill is where the difference gets made.
-```
