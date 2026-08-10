@@ -68,7 +68,7 @@ Run this list before writing `state.json.plan_status: APPROVED`:
 - [ ] Each task's `acceptance` is verifiable: a verifier can run a command or read a file and judge pass/fail
 - [ ] Each task's `approach` is concrete enough that an executor with zero codebase context can find the entry points
 
-If any box is unchecked, fix the plan before handoff. If a fix isn't possible, escalate to the founder with the specific gap.
+If any box is unchecked, fix the plan before handoff. If a fix isn't possible, escalate to the project owner with the specific gap.
 
 ## Relationship to Other Skills
 

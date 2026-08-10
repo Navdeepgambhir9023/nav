@@ -5,7 +5,7 @@
 # Usage: migrate-all-single-file-plans.sh
 #
 # Skips goals whose state.json.stage is in {CLOSED, BLOCKED, CANCELLED} —
-# these are historical artifacts and the founder should explicitly opt in
+# these are historical artifacts and the user should explicitly opt in
 # if they want them migrated. The script is idempotent: re-running after
 # a partial migration picks up where it left off (already-migrated goals
 # are reported as SKIP).
@@ -51,7 +51,7 @@ for goal_dir in "$GOALS_DIR"/*/; do
     continue
   fi
 
-  # Skip closed/blocked/cancelled unless founder passes --include-terminal
+  # Skip closed/blocked/cancelled unless the user passes --include-terminal
   state_file="$goal_dir/state.json"
   if [[ -f "$state_file" && "${1:-}" != "--include-terminal" ]]; then
     stage="$(grep -oE '"stage"[[:space:]]*:[[:space:]]*"[^"]*"' "$state_file" | head -1 | sed -E 's/.*"stage"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/')"

@@ -1,7 +1,16 @@
 # ─── Nav Runtime Artifacts ────────────────────────────────────────────────────
 # Created by the loop engine at runtime — never ship these
 .loop/
-.claude
+
+# ─── .claude/ is split (see DATA_CONTRACT.md) ─────────────────────────────────
+# settings.json and hooks/ SHIP as System: the Stop gate is the enforcement
+# mechanism behind I3/I7 ("agents never self-certify", "hooks enforce"), and it
+# is inert unless the wiring travels with the plugin. Only local/dev artifacts
+# below are ignored.
+.claude/settings.local.json
+.claude/research/
+.claude/visual/
+.claude/worktrees/
 
 # ─── Development Artifacts ───────────────────────────────────────────────────
 # These live locally but are not part of the install surface

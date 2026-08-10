@@ -4,17 +4,21 @@ Planning-boundary drift check (spec Section 1.3, AC-11).
 Pure function of file contents and mtimes — no LLM, no network.
 
 Public API:
-  check_spec_contract(goal_dir, contract_path, kb_root) -> (bool, drift|None)
+  check_spec_contract(goal_dir, contract_path, project_dir) -> (bool, drift|None)
   check_plan_contract(plan_overview_path, contract_path) -> (bool, drift|None)
   check_phase_file_task(plan_dir) -> (bool, drift|None)
 
 CLI:
   python3 tools/drift_check.py <goal_dir>
-    Exit 0 on all pass, 2 on any drift.
+    Exit 0 — all checks passed
+    Exit 1 — a check raised (tool bug); no drift was detected
+    Exit 2 — drift detected (takes precedence over exit 1)
+    Exit 64 — usage error
 
 Path resolution rules (consolidated, applies to all three checks):
   - Absolute paths are taken as-is.
-  - Paths starting with `kb/` resolve against kb_root.
+  - Paths starting with `kb/` resolve against the project root — the
+    directory that owns `.loop/`, discovered by walking up from goal_dir.
   - Everything else resolves against goal_dir (spec_contract) or plan_dir
     (phase_file_task), per the brief.
 
@@ -43,6 +47,7 @@ from tools._drift_helpers import (
     mandatory_criteria,
     parse_frontmatter,
     phase_step_text,
+    project_root,
     resolve_path,
 )
 
@@ -54,7 +59,7 @@ from tools._drift_helpers import (
 def check_spec_contract(
     goal_dir: Path,
     contract_path: Path,
-    kb_root: Path,
+    project_dir: Path,
 ) -> tuple[bool, Optional[dict]]:
     contract = load_contract(contract_path)
     for c in mandatory_criteria(contract):
@@ -64,7 +69,7 @@ def check_spec_contract(
         if ev:
             ev_paths = ev if isinstance(ev, list) else [ev]
             for raw in ev_paths:
-                if not resolve_path(raw, goal_dir, kb_root).exists():
+                if not resolve_path(raw, goal_dir, project_dir).exists():
                     return False, {
                         "check": "spec_contract",
                         "criterion_id": cid,
@@ -85,7 +90,7 @@ def check_spec_contract(
             cmd = c.get("verification_target") or c.get("verification_command")
         exe = command_executable(cmd or "")
         if exe and ("/" in exe or exe.startswith(".")):
-            if not resolve_path(exe, goal_dir, kb_root).exists():
+            if not resolve_path(exe, goal_dir, project_dir).exists():
                 return False, {
                     "check": "spec_contract",
                     "criterion_id": cid,
@@ -201,23 +206,27 @@ def _safe(fn):
     try:
         return fn()
     except Exception as e:
+        # A crashed check is NOT drift. Conflating the two made a bug in this
+        # tool halt the planner with a misleading "drift detected", and left
+        # the exit-1 branch documented by /plan permanently unreachable.
         return False, {
             "check": "?",
             "criterion_id": "",
             "file": "?",
+            "check_error": True,
             "description": f"check raised: {e}",
         }
 
 
 def _run_all(goal_dir: Path) -> list[tuple[str, bool, Optional[dict]]]:
     contract = goal_dir / "contract.json"
-    kb_root = Path(__file__).resolve().parent.parent
+    proj = project_root(goal_dir)
     overview = goal_dir / "plan" / "00-overview.md"
 
     results: list[tuple[str, bool, Optional[dict]]] = []
     results.append((
         "spec_contract",
-        *_safe(lambda: check_spec_contract(goal_dir, contract, kb_root)),
+        *_safe(lambda: check_spec_contract(goal_dir, contract, proj)),
     ))
     if overview.exists():
         results.append((
@@ -244,21 +253,40 @@ def main(argv: list[str]) -> int:
         return 64
 
     results = _run_all(goal_dir)
+    errors = 0
+    drifts = 0
     for name, passed, drift in results:
         if passed:
             print(f"PASS  {name}")
-        else:
-            d = drift or {}
-            key = d.get("criterion_id") or d.get("task_id", "?")
-            print(f"FAIL  {name}  criterion={key}  file={d.get('file', '?')}")
-            print(f"      {d.get('description', '')}")
-    failed = sum(1 for _, p, _ in results if not p)
+            continue
+        d = drift or {}
+        if d.get("check_error"):
+            errors += 1
+            print(f"ERROR {name}  {d.get('description', '')}", file=sys.stderr)
+            continue
+        drifts += 1
+        key = d.get("criterion_id") or d.get("task_id", "?")
+        print(f"FAIL  {name}  criterion={key}  file={d.get('file', '?')}")
+        print(f"      {d.get('description', '')}")
+
     total = len(results)
-    if failed == 0:
+    passed_count = total - drifts - errors
+
+    if drifts == 0 and errors == 0:
         print(f"{total}/{total} checks passed")
         return 0
-    print(f"{total - failed}/{total} checks passed ({failed} drift)")
-    return 2
+
+    summary = f"{passed_count}/{total} checks passed"
+    if drifts:
+        summary += f" ({drifts} drift)"
+    if errors:
+        summary += f" ({errors} check error)"
+    print(summary)
+
+    # Drift outranks a tool bug: exit 2 halts the planner, which is the safe
+    # outcome when both are present. Errors alone are exit 1 — a broken check
+    # is something to fix, not a planning boundary violation.
+    return 2 if drifts else 1
 
 
 if __name__ == "__main__":

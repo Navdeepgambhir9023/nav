@@ -15,6 +15,17 @@ metadata:
 allowed-tools: Read Write Edit Bash Grep Glob Agent
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 ## Before You Start — Read Memory
 
 Before adjudicating any criterion:
@@ -22,6 +33,8 @@ Before adjudicating any criterion:
 1. **Read `.loop/memory/rules.md`** in full. Mandatory constraints (e.g. R-002: evidence capture is /verify's job, not the executor's — pre-staged evidence must be flagged).
 2. **Read the last 5 entries of `.loop/memory/mistakes.nav`** (use `tail -5`). Any prior freshness/scope/contamination failures set the bar.
 3. **Read `.loop/memory/patterns.md`** for any pattern that bears on the current goal.
+
+**Cold start.** If `.loop/` does not exist, the project has not been initialized: run `bin/nav-init` once, then continue here. If `.loop/` exists but an individual memory file is absent or empty, treat it as empty and proceed — a missing ledger means a project with no recorded mistakes yet, not an error. Never halt on it, and never invent its contents. A missing memory file never relaxes the verification bar.
 
 If a rule or recent mistake is *about to* fire (e.g. evidence file exists but its mtime predates the source it claims to verify), call it out in your per-criterion note and downgrade confidence accordingly. If a freshness or scope rule fires and you did not anticipate it, append a mistake entry to `.loop/memory/mistakes.nav` so the next run sees it.
 
@@ -150,7 +163,7 @@ Adjudication rules:
 
 ## Confidence Threshold Resolution
 
-The threshold is declared in `contract.json`. Resolution order (FRAMEWORK_SPEC.md I5):
+The threshold is declared in `contract.json`. Completion is layered and resolved **once**, at intake (invariant I5). Resolution order:
 
 1. Per-criterion override (rare; only when a single criterion genuinely needs a different bar)
 2. Per-completion-mode default: `strict → 0.8`, `shippable → 0.6`, `prototype → best-effort (recorded)`
@@ -168,9 +181,13 @@ Never lower the threshold at verify time to make a result pass. The threshold wa
 
 ## Relationship to `/loop`
 
-`/loop` runs the `stop_gate` hook on every session end. The hook checks `state.json.gates.verify == COMPLETE`. If `/verify` has not run (or has run with verdict ≠ COMPLETE) since the last source edit, the hook **blocks the session from ending**. That is what makes "the agent claimed done but it wasn't" structurally impossible.
+The **harness** — not `/loop` — runs `.claude/hooks/stop-gate.sh` on every session end, registered under `hooks.Stop` in `.claude/settings.json`. The hook reads the active goal's `state.json` and refuses the stop (exit 2) when `gates.verify != COMPLETE`, when a `COMPLETE` verdict has no `evidence/verification.md`, or when source has been edited since that report was written. It allows the stop for `CLOSED`, `CANCELLED` and `blocked` goals, and for projects with no active goal.
 
-`/loop` calls `/verify` at the VERIFY stage. `/verify` may also be called standalone by a human who wants to re-check on demand — that's the repeatability guarantee (FRAMEWORK_SPEC.md Section 11).
+That the hook lives outside the skill is the entire point: an agent can talk itself out of a paragraph, but it cannot talk itself out of a non-zero exit code. This is what makes "the agent claimed done but it wasn't" structurally hard rather than merely discouraged.
+
+**Loop safety:** the hook honours `stop_hook_active` and allows a second consecutive stop, so a {OWNER} is never trapped. It surfaces the problem once; it does not hold the session hostage.
+
+`/loop` calls `/verify` at the VERIFY stage. `/verify` may also be called standalone by a human who wants to re-check on demand — that's the repeatability guarantee — anyone can re-derive the verdict from the contract and the evidence, without rerunning the build.
 
 ## Evidence Layout
 
@@ -183,7 +200,7 @@ Never lower the threshold at verify time to make a result pass. The threshold wa
   verification.md          # written by /verify on each invocation (latest wins)
 ```
 
-`/verify` writes `verification.md` on every invocation. History is preserved by date-stamping prior files into `evidence/history/` if multiple runs matter (optional; only when the founder requests diffs across runs).
+`/verify` writes `verification.md` on every invocation. History is preserved by date-stamping prior files into `evidence/history/` if multiple runs matter (optional; only when the {OWNER} requests diffs across runs).
 
 ## Common Failures
 

@@ -86,12 +86,21 @@ Hooks are JSON-config-driven handlers in Claude Code. They live at
         { "matcher": "Write|Edit",
           "hooks": [{ "type": "command",
                       "command": "bash .claude/hooks/pretool-memory-check.sh" }] }
+      ],
+      "Stop": [
+        { "hooks": [{ "type": "command",
+                      "command": "bash .claude/hooks/stop-gate.sh" }] }
       ]
     }
   }
   ```
 - **Where:** `.claude/hooks/pretool-memory-check.sh` — soft-warns on
   writes that match `rules.md` patterns; exits 0 always (advisory).
+- **Where:** `.claude/hooks/stop-gate.sh` — the verification gate. Exits
+  2 to refuse a stop while the active goal is unverified or its evidence
+  is stale; stderr becomes the reason handed back to the agent. Note the
+  asymmetry with the hook above: rules are advisory, the completion gate
+  is not. `Stop` takes no `matcher` — it is not tool-scoped.
 - **Where:** `.claude/hooks/pretool-memory-check.sh` lines 2, 8, 11,
   23–24, 27 — comments reference the `PreToolUse` event name and the
   JSON-on-stdin input shape.
@@ -101,7 +110,7 @@ Hooks are JSON-config-driven handlers in Claude Code. They live at
 | Event       | Purpose in Nav                                      | Matcher today           |
 |-------------|-----------------------------------------------------|-------------------------|
 | `PreToolUse`| Soft-warn writes that match `rules.md` patterns      | `Write|Edit`            |
-| `Stop`      | (Planned) verification-before-stop gate — read transcript, exit `{decision:"block",reason:"..."}` to prevent exit | (none installed)        |
+| `Stop`      | Verification-before-stop gate — reads the active goal's `state.json`, exits 2 with a stderr reason to refuse the stop | `.claude/hooks/stop-gate.sh` |
 
 ### Matchers and exit codes
 
@@ -166,7 +175,7 @@ To rewrite tool args before execution, add `updatedInput`:
 ### Today (Slice 2, inline)
 
 - **Where:** `.claude/settings.local.json` — `permissions.allow` lists
-  the four Bash invocations the founder pre-approved (a `python3 -m
+  the four Bash invocations the user pre-approved (a `python3 -m
   json.tool` self-introspection, `git worktree *`, `bash --version`,
   `bash -n tools/loop-smoke-multi-task.sh`).
 
@@ -179,7 +188,7 @@ To rewrite tool args before execution, add `updatedInput`:
   advisory; the upgrade path is to emit
   `{"hookSpecificOutput": {"hookEventName": "PreToolUse",
   "permissionDecision": "defer", "permissionDecisionReason": "..."}}`
-  for rules-pattern matches, pushing the call back to the founder.
+  for rules-pattern matches, pushing the call back to the user.
 
 ---
 
@@ -192,7 +201,7 @@ Nav uses or plans to use:
 |-------------------------------------------|--------------|------------------------------------------|
 | `hooks.PreToolUse[].matcher`              | Yes          | Soft-warn hook matchers                  |
 | `hooks.PreToolUse[].hooks[].command`      | Yes          | Soft-warn hook command                   |
-| `hooks.Stop[].hooks[].command`            | Planned      | Verification-before-stop gate            |
+| `hooks.Stop[].hooks[].command`            | Yes          | Verification-before-stop gate            |
 | `permissions.allow`                       | Yes          | Pre-approved Bash commands / tools       |
 | `permissions.deny`                        | Planned      | Hard-deny list (e.g. `Agent(Explore)` in headless) |
 | `permissions.defaultMode`                 | Future       | `plan` / `acceptEdits` / `bypassPermissions` |
@@ -208,7 +217,7 @@ Nav uses or plans to use:
 
 Nav currently ships:
 - `.claude/settings.json` — project hooks (PreToolUse soft-warn).
-- `.claude/settings.local.json` — founder's per-machine allow list.
+- `.claude/settings.local.json` — user's per-machine allow list.
 
 ### Today (Slice 2, inline)
 

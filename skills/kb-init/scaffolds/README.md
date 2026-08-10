@@ -12,17 +12,18 @@ were made.
 | `product.md` | What this product is, who it's for, what it does, what it doesn't |
 | `architecture.md` | How it's built: components, data flow, storage, dependencies |
 | `rules.md` | Project-level rules (mandatory, distinct from engine rules in `.loop/memory/rules.md`) |
+| `principles.md` | Durable judgment calls — the biases that resolve trade-offs the rules don't cover |
 | `glossary.md` | Terminology every reader needs to have the same vocabulary |
 | `decisions.md` | ADRs — non-obvious choices captured at decision time |
 
 ## How to use this folder
 
-- **Agents:** read all five files at the start of any non-trivial task.
+- **Agents:** read all six files at the start of any non-trivial task.
   The agent that knows the project's product truth, architecture, and
   vocabulary makes better decisions than one that doesn't.
 - **Humans:** treat this folder as the project's living documentation.
   When something changes, update the relevant file in the same commit.
-- **Founders:** the `/loop` skill requires a KB UPDATE before goal
+- **Project owners:** the `/loop` skill requires a KB UPDATE before goal
   CLOSE — any goal that builds a new module, ships a new rule, or
   changes architecture must update `kb/` before the goal is marked
   CLOSED.

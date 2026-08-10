@@ -6,6 +6,17 @@ tags: [memory, review]
 entrypoints: [meta_review]
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 # Memory — META-REVIEW (Stage S16)
 
 The memory skill runs after a goal closes. It is the only place that
@@ -14,14 +25,14 @@ their "Before you start" preamble.
 
 `/loop` dispatches this inline at the CLOSE transition (after the gate
 verdict, before the registry status flip). It is not a separate user
-command; the founder does not invoke `/memory` directly except when
+command; the {OWNER} does not invoke `/memory` directly except when
 retroactively reviewing an older goal.
 
 <HARD-GATE>
 CRITICAL CONSTRAINTS (Must follow):
 - Do NOT modify the contract, plan, registry, or any state.json field that isn't memory's own.
 - Do NOT delete entries from mistakes.nav — it is append-only.
-- Do NOT promote a mistake to rules.md without: (a) at least 2 occurrences, OR (b) explicit founder approval recorded in the mistake's `promoted_to_rule` field.
+- Do NOT promote a mistake to rules.md without: (a) at least 2 occurrences, OR (b) explicit {OWNER} approval recorded in the mistake's `promoted_to_rule` field.
 - Do NOT silently downgrade a verdict to fit memory. Memory reflects what happened; it does not change what happened.
 </HARD-GATE>
 
@@ -39,7 +50,7 @@ advisory, rules are mandatory.
 2. **Read** `.loop/memory/mistakes.nav` (full file) to find any entries already tagged with this `goal_id`.
 3. **Classify** — for each mistake in this goal, decide: is it new (write to mistakes.nav), a recurrence (consider promoting to rules.md), or a pattern (write to patterns.md)?
 4. **Append** — write new entries to `mistakes.nav` and `patterns.md`; never modify existing entries.
-5. **Promote** — only with sufficient evidence (recurrence count or founder approval).
+5. **Promote** — only with sufficient evidence (recurrence count or {OWNER} approval).
 6. **Update** `.loop/memory/index.json` with new counts and pointers.
 
 ## Checklist
@@ -62,7 +73,7 @@ You MUST complete these in order. On restart, resume from the last persisted ind
 9. **New mistakes** — append to `mistakes.nav` with `id: M-<next>`, `goal_id`, `stage`, `kind`, `summary`, `root_cause`, `fix`, `recurrence_potential` (high/medium/low), `tags`, and `promoted_to_rule: null`.
 10. **Patterns** — append a new section to `patterns.md` with `id: P-<next>`, observation date, source mistake(s), implication for future planners, affected goals.
 11. **Recurrence promotions** — only if step 7 found 2+ matches: append to `rules.md` with `id: R-<next>`, source mistake ids, and the distilled imperative. Update the source mistakes' `promoted_to_rule` fields in mistakes.nav.
-12. **Founder-curated promotions** — if a mistake was tagged `promoted_to_rule` by a founder, promote it now.
+12. **{OWNER}-curated promotions** — if a mistake was tagged `promoted_to_rule` by a {OWNER}, promote it now.
 
 ### 4. Update Index
 13. **Update `index.json`** — `mistakes_count`, `patterns_count`, `rules_count`, `last_*_id`, `last_updated`.
@@ -70,7 +81,7 @@ You MUST complete these in order. On restart, resume from the last persisted ind
 
 ### 5. Persist and Notify
 15. **Append to journal.nav** — one `META_REVIEW_COMPLETED` event with the count of new mistakes/patterns/rules written.
-16. **Surface to founder** — print a one-paragraph summary of what was written. Founder can read mistakes.nav / patterns.md / rules.md directly via Read.
+16. **Surface to {OWNER}** — print a one-paragraph summary of what was written. {OWNER} can read mistakes.nav / patterns.md / rules.md directly via Read.
 
 ## Process Flow
 
@@ -83,11 +94,11 @@ digraph memory_skill {
     "Pattern candidate?" [shape=diamond];
     "Append to patterns.md" [shape=box];
     "Recurrence (2+ same kind)?" [shape=diamond];
-    "Founder pre-approved?" [shape=diamond];
+    "{OWNER} pre-approved?" [shape=diamond];
     "Promote to rules.md" [shape=box];
     "Update index.json" [shape=box];
     "Append META_REVIEW_COMPLETED to journal" [shape=box];
-    "Print summary to founder" [shape=doublecircle];
+    "Print summary to {OWNER}" [shape=doublecircle];
 
     "Goal closed in /loop?" -> "Read goal context (journal + verification + state)" [label="yes"];
     "Read goal context (journal + verification + state)" -> "Mistakes identified?";
@@ -98,9 +109,9 @@ digraph memory_skill {
     "Pattern candidate?" -> "Recurrence (2+ same kind)?" [label="no"];
     "Append to patterns.md" -> "Recurrence (2+ same kind)?";
     "Recurrence (2+ same kind)?" -> "Promote to rules.md" [label="yes"];
-    "Recurrence (2+ same kind)?" -> "Founder pre-approved?" [label="no"];
-    "Founder pre-approved?" -> "Promote to rules.md" [label="yes"];
-    "Founder pre-approved?" -> "Update index.json" [label="no"];
+    "Recurrence (2+ same kind)?" -> "{OWNER} pre-approved?" [label="no"];
+    "{OWNER} pre-approved?" -> "Promote to rules.md" [label="yes"];
+    "{OWNER} pre-approved?" -> "Update index.json" [label="no"];
     "Promote to rules.md" -> "Update index.json";
 }
 ```
@@ -156,7 +167,7 @@ Added: <date>. Source: M-<id>[, M-<id>].
 A mistake is promoted from mistakes.nav to rules.md only when:
 
 1. **Recurrence**: 2+ entries with matching `kind` exist in mistakes.nav, OR
-2. **Founder approval**: an explicit `promoted_to_rule` field set on a single entry by a founder via direct edit, OR
+2. **{OWNER} approval**: an explicit `promoted_to_rule` field set on a single entry by a {OWNER} via direct edit, OR
 3. **High recurrence_potential + observed at multiple stages**: the mistake was tagged `high` and observed in more than one stage of the framework.
 
 Without one of these, the mistake stays in `mistakes.nav` and is
@@ -191,7 +202,7 @@ After writing:
 ## Red Flags — STOP
 
 - About to delete an entry from mistakes.nav.
-- About to promote a single mistake to a rule without founder approval.
+- About to promote a single mistake to a rule without {OWNER} approval.
 - About to write a rule that contradicts an existing rule.
 - About to skip reading journal.nav and just write generic entries.
 - About to run on a goal that didn't actually close (no GOAL_CLOSED event).

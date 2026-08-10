@@ -1,10 +1,21 @@
 ---
 name: kb-init
-description: Use to initialize or refresh the project's Knowledge Base at `kb/`. Creates the five canonical MD files (product, architecture, rules, glossary, decisions) plus a README, creates `CLAUDE.md` at repo root if missing, and idempotently adds a Knowledge Base reference section to `CLAUDE.md` (or `AGENT.md` if that exists instead). Idempotent — safe to re-run.
+description: Use to initialize or refresh the project's Knowledge Base at `kb/`. Creates the six canonical MD files (product, architecture, rules, principles, glossary, decisions) plus a README, creates `CLAUDE.md` at repo root if missing, and idempotently adds a Knowledge Base reference section to `CLAUDE.md` (or `AGENT.md` if that exists instead). Idempotent — safe to re-run.
 version: 1
 tags: [kb, initialize]
 entrypoints: [kb_init]
 ---
+
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
 
 # /kb-init — Initialize the Knowledge Base
 
@@ -17,22 +28,22 @@ the agent's startup context.
 CONSTRAINTS (Must follow):
 - Do NOT overwrite an existing `CLAUDE.md` (or `AGENT.md`) — only append or replace the KB reference section.
 - Do NOT delete or rewrite existing `kb/*.md` files — only create them if missing, or add a header/footer note that the file was touched.
-- Do NOT promote this skill into a tool that "fills in" the KB on the founder's behalf — content is the founder's job. This skill only creates the scaffolding.
-- Do NOT require CLAUDE.md to be created if `AGENT.md` exists — the founder's intent is honored.
+- Do NOT promote this skill into a tool that "fills in" the KB on the {OWNER}'s behalf — content is the {OWNER}'s job. This skill only creates the scaffolding.
+- Do NOT require CLAUDE.md to be created if `AGENT.md` exists — the {OWNER}'s intent is honored.
 </HARD-GATE>
 
 ## Anti-Pattern: "Just Fill In the KB"
 
 A scaffolding skill is not a content skill. `/kb-init` creates the
 files with prompts and example placeholders. The actual content — what
-the product is, what rules apply — is the founder's responsibility
+the product is, what rules apply — is the {OWNER}'s responsibility
 (and `/kb-re-structure`'s, when reorganizing free-form dumps). Do not
 let this skill invent product truth.
 
 ## Process Summary
 
 1. **Detect repo root** — walk up from cwd to find the directory containing `.claude/` or `.git/`.
-2. **Create `kb/`** if missing, plus the five canonical MD files (`product.md`, `architecture.md`, `rules.md`, `glossary.md`, `decisions.md`) and a `README.md` index — all with prompt-only scaffolds (no fabricated content).
+2. **Create `kb/`** if missing, plus the six canonical MD files (`product.md`, `architecture.md`, `rules.md`, `principles.md`, `glossary.md`, `decisions.md`) and a `README.md` index — all with prompt-only scaffolds (no fabricated content).
 3. **Detect `CLAUDE.md` / `AGENT.md`** at repo root — prefer CLAUDE.md; fall back to AGENT.md if CLAUDE.md is absent.
 4. **If neither file exists** — create CLAUDE.md from scratch with a KB reference section.
 5. **If the file exists** — find or create a `## Knowledge Base` section; replace its contents (idempotent) with the canonical reference block pointing to each kb/*.md.
@@ -41,7 +52,7 @@ let this skill invent product truth.
 ## Checklist
 
 ### 1. Detect Repo Root
-1. **Find the repo root** — start at cwd, walk up. Repo root = directory containing `.claude/`, `.git/`, or `package.json`. If none found, halt and ask the founder to run from a project directory.
+1. **Find the repo root** — start at cwd, walk up. Repo root = directory containing `.claude/`, `.git/`, or `package.json`. If none found, halt and ask the {OWNER} to run from a project directory.
 2. **Set `REPO_ROOT`** for the rest of the checklist.
 
 ### 2. Create kb/ Scaffolding
@@ -51,7 +62,7 @@ let this skill invent product truth.
 
 The canonical scaffolds are the source of truth for KB file format. If
 this skill is invoked on a project that already has a KB structure
-the founder curated, leave it alone — only add files that are missing.
+the {OWNER} curated, leave it alone — only add files that are missing.
 
 ### 3. Detect Agent Entry-Point File
 6. **Check `CLAUDE.md`** at `$REPO_ROOT/CLAUDE.md` — if present, use it.
@@ -60,11 +71,11 @@ the founder curated, leave it alone — only add files that are missing.
 
 The two-file convention exists because some tooling (Claude Code,
 Cursor, Windsurf) reads CLAUDE.md while others (Aider, generic agents)
-read AGENT.md. The founder's choice is preserved.
+read AGENT.md. The {OWNER}'s choice is preserved.
 
 ### 4. Write or Update the Reference Section
 9. **If file is being created from scratch** — write CLAUDE.md with:
-   - A `# <Project Name>` header (use the directory name as default; founder can rename)
+   - A `# <Project Name>` header (use the directory name as default; {OWNER} can rename)
    - A `## Knowledge Base` section with the canonical reference block
    - A short note: "This file is generated by `/kb-init`. Edit freely — only the `## Knowledge Base` section is managed by the skill."
 10. **If file exists** — find a `## Knowledge Base` heading. If present, replace everything between it and the next `## ` heading (or EOF) with the canonical reference block. If absent, append the section at end of file.
@@ -74,13 +85,14 @@ read AGENT.md. The founder's choice is preserved.
 ## Knowledge Base
 
 The `kb/` folder at the repo root holds project self-description.
-Read all five files at the start of any non-trivial task. They are
+Read all six files at the start of any non-trivial task. They are
 the canonical source for product truth, architecture, rules,
 vocabulary, and decisions.
 
 - `kb/product.md` — what this product is, who it's for, what it does, what it doesn't
 - `kb/architecture.md` — components, data flow, storage, dependencies, design choices
 - `kb/rules.md` — project-level rules (mandatory)
+- `kb/principles.md` — durable judgment calls and trust-boundary paths
 - `kb/glossary.md` — terminology
 - `kb/decisions.md` — ADRs (architecture decision records)
 
@@ -99,7 +111,7 @@ digraph kb_init {
     "Detect repo root" [shape=box];
     "Repo root found?" [shape=diamond];
     "Halt: run from a project directory" [shape=box];
-    "Create kb/ + 5 MDs + README" [shape=box];
+    "Create kb/ + 6 MDs + README" [shape=box];
     "CLAUDE.md exists?" [shape=diamond];
     "AGENT.md exists?" [shape=diamond];
     "Create CLAUDE.md from scratch" [shape=box];
@@ -108,8 +120,8 @@ digraph kb_init {
 
     "Detect repo root" -> "Repo root found?";
     "Repo root found?" -> "Halt: run from a project directory" [label="no"];
-    "Repo root found?" -> "Create kb/ + 5 MDs + README" [label="yes"];
-    "Create kb/ + 5 MDs + README" -> "CLAUDE.md exists?";
+    "Repo root found?" -> "Create kb/ + 6 MDs + README" [label="yes"];
+    "Create kb/ + 6 MDs + README" -> "CLAUDE.md exists?";
     "CLAUDE.md exists?" -> "Update KB section in chosen file" [label="yes"];
     "CLAUDE.md exists?" -> "AGENT.md exists?" [label="no"];
     "AGENT.md exists?" -> "Update KB section in chosen file" [label="yes"];
@@ -124,24 +136,25 @@ digraph kb_init {
 ## Canonical Scaffolds
 
 The KB scaffolds live in `kb-init/scaffolds/`. Each file is a prompt
-for the founder, not invented content:
+for the {OWNER}, not invented content:
 
 - `product.md` — "What is this product? Who is it for? What does it do? What does it explicitly NOT do?"
 - `architecture.md` — "How is it built? What are the major components? How does data flow? What's stored where?"
 - `rules.md` — "What project-level rules must every contributor and agent obey?"
+- `principles.md` — "When the rules don't decide it, what bias should resolve the trade-off? Which paths are trust boundaries?"
 - `glossary.md` — "What terms appear in code, contracts, or prompts that a new reader wouldn't immediately understand?"
 - `decisions.md` — "What non-obvious choices shaped this codebase?"
 
 When `/kb-init` runs and any of these files already exist with content,
-the founder's content wins — the file is not touched.
+the {OWNER}'s content wins — the file is not touched.
 
 ## Self-Review Checklist
 
 After running:
 
-1. **`kb/` exists** at repo root with all five canonical files.
-2. **`kb/README.md`** is present and lists all five files.
-3. **`CLAUDE.md` or `AGENT.md`** exists at repo root (whichever the founder prefers).
+1. **`kb/` exists** at repo root with all six canonical files.
+2. **`kb/README.md`** is present and lists all six files.
+3. **`CLAUDE.md` or `AGENT.md`** exists at repo root (whichever the {OWNER} prefers).
 4. **KB reference section** is present in the chosen file with the canonical block.
 5. **No existing content overwritten** — `CLAUDE.md` sections other than `## Knowledge Base` are untouched.
 
@@ -149,7 +162,7 @@ After running:
 
 - About to invent product truth (filling in `product.md` with made-up facts).
 - About to overwrite an existing CLAUDE.md or AGENT.md.
-- About to delete or rewrite an existing `kb/*.md` that has founder content.
+- About to delete or rewrite an existing `kb/*.md` that has {OWNER} content.
 - About to run from a directory with no `.claude/` / `.git` / `package.json` (run from a project).
 - About to skip the idempotency check and re-create files that already exist.
 
@@ -157,17 +170,17 @@ After running:
 
 | Skill | When it runs | Relationship |
 |---|---|---|
-| `/kb-init` | Founder invokes when setting up a project or refreshing KB scaffolding | Creates the structure, not the content |
-| `/kb-re-structure` | Founder dumps free-form notes; invokes this to organize them into the KB | Reorganizes existing content into the canonical files; does not invent |
+| `/kb-init` | {OWNER} invokes when setting up a project or refreshing KB scaffolding | Creates the structure, not the content |
+| `/kb-re-structure` | {OWNER} dumps free-form notes; invokes this to organize them into the KB | Reorganizes existing content into the canonical files; does not invent |
 | `/loop` | At every goal CLOSE | Step 24b requires KB update if the goal changed product/architecture/rules |
 | `/goal`, `/plan`, `/verify` | Every run | Read KB files via the "Before You Start" preamble (cross-referenced from CLAUDE.md) |
 
 ## The Bottom Line
 
 **The KB is the project's living self-description. `/kb-init` is the
-spine. Founder content is the muscle. `/kb-re-structure` is the
+spine. {OWNER} content is the muscle. `/kb-re-structure` is the
 reorganizer. `/loop` keeps it current.**
 
 Re-running `/kb-init` is always safe — it's idempotent. But respect
-existing founder content: scaffolding is the skill's job, truth is
-the founder's.
+existing {OWNER} content: scaffolding is the skill's job, truth is
+the {OWNER}'s.

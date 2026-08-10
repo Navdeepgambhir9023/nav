@@ -1,27 +1,43 @@
 # Nav
 
-This file is the project's entry-point document for AI agents and
-humans. The first section is the **Knowledge Base reference** —
-the canonical pointer to project self-description. Everything below
-the KB section is free-form notes the founder can edit.
+> **This file describes the Nav framework repo itself — it is NOT part of
+> the install surface, and it is NOT a template for your project.**
+>
+> If you are reading this from inside an installed plugin directory
+> (`~/.claude/plugins/…/nav/CLAUDE.md`), stop: this is not your project's
+> context. Your project's entry-point document is the `CLAUDE.md` at
+> *your* repo root, and `/nav:kb-init` will create one if you don't have
+> it. Nav is a framework for building **your** product; nothing in this
+> file describes what you are building.
+>
+> Contributors working *on* Nav are the only intended audience below.
+
+This file is the entry-point document for agents and humans working on
+the Nav framework. Everything below the KB section is free-form notes.
 
 ## Knowledge Base
 
-The `kb/` folder at the repo root holds project self-description.
-Read all files at the start of any non-trivial task. They are
-the canonical source for product truth, architecture, principles,
-rules, vocabulary, and decisions.
+The `kb/` folder holds *a project's* self-description — product truth,
+architecture, principles, rules, vocabulary, decisions. Read all files at
+the start of any non-trivial task.
+
+**Nav's own repo deliberately has no `kb/`.** A framework that shipped a
+knowledge base describing itself would tell every installed agent that the
+product under development is Nav — and it would start building Nav inside
+someone else's repo. The KB belongs to the product, and Nav is not the
+product. `/nav:kb-init` scaffolds one into *your* project; the layout it
+creates is:
 
 - `kb/product.md` — what this product is, who it's for, what it does, what it doesn't
 - `kb/architecture.md` — components, data flow, storage, dependencies, design choices
-- `kb/principles.md` — the Ladder (YAGNI → stdlib → native → dep → one-line → minimum) — engineering reflexes
+- `kb/principles.md` — durable judgment calls; the project's own rigor ladder and trust-boundary paths
 - `kb/rules.md` — project-level rules (mandatory)
 - `kb/glossary.md` — terminology
 - `kb/decisions.md` — ADRs (architecture decision records)
 
-The KB must be updated whenever `/loop` closes a goal that built a new
-module, added a new rule, or changed architecture. See
-`skills/loop/SKILL.md` step 24b.
+In a project that uses Nav, the KB must be updated whenever `/loop`
+closes a goal that built a new module, added a new rule, or changed
+architecture. See `skills/loop/SKILL.md` step 24b.
 
 ---
 
@@ -31,7 +47,11 @@ module, added a new rule, or changed architecture. See
 hard rules derived from execution. Distinct from the KB (which holds
 product truth):
 
-- `.loop/memory/rules.md` — engine rules (R-001, R-002, ...)
+- `.loop/memory/rules.md` — engine rules (R-001, R-002, ...), written by
+  META-REVIEW. These share the `R-00x` prefix with the founder's project
+  rules in `kb/rules.md` but are a separate namespace in a separate file;
+  never merge the two. The framework's own code-quality rules are
+  `NAV-R-001`–`NAV-R-004` and are defined in `skills/plan/SKILL.md`.
 - `.loop/memory/mistakes.nav` — append-only mistake ledger (one JSON per line)
 - `.loop/memory/debt.nav` — append-only ledger of antipatterns found by `/debt`'s static analysis
 - `.loop/memory/patterns.md` — narrative patterns observed across goals

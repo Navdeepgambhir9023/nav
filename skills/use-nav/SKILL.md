@@ -14,6 +14,17 @@ metadata:
 allowed-tools: Read Bash Glob
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 <SUBAGENT-STOP>
 If you were dispatched as a subagent to execute a specific task, skip this skill.
 </SUBAGENT-STOP>
@@ -86,7 +97,7 @@ After the KB exists, use Nav in this order for any non-trivial build ("build X",
 | `/verify` | After loop | Gate on 6 reviewer dimensions; prove done |
 | `/portfolio` | On demand, any time | Cross-goal report: priority, risk, blockers — reads the whole registry, not just the active goal |
 | `/kb-init` | Once per project | Initialize the Knowledge Base (product, architecture, glossary, rules) |
-| `/kb-re-structure` | On demand | Re-organize founder notes into the KB |
+| `/kb-re-structure` | On demand | Re-organize {OWNER} notes into the KB |
 | `/debt` | After any goal | Run static analysis (fallow for TS/JS) and record findings in the debt ledger |
 | `/meta-review` | After goal CLOSE | Append a self-review entry to `.loop/memory/patterns.md` |
 
@@ -103,7 +114,7 @@ The KB lives in `kb/`. Read it before starting any goal:
 - `kb/rules.md` — mandatory constraints (distilled from past mistakes)
 - `kb/decisions.md` — Architecture Decision Records
 
-The KB is **founder-curated**. Don't invent KB content. If you're unsure, ask.
+The KB is **{OWNER}-curated**. Don't invent KB content. If you're unsure, ask.
 
 ---
 
@@ -117,12 +128,34 @@ Nav skills override default training behavior, but **user instructions always ta
 
 ---
 
-## Key Rules (from `kb/rules.md`)
+## Key Rules
 
-- **R-001**: No file > 300 LOC. Before writing, verify parent directory.
-- **R-002**: Evidence capture is /verify's job. Never pre-stage evidence.
+Three rule namespaces exist. They are **not** interchangeable — always
+name the file a rule comes from.
+
+**Framework rules (`NAV-R-00x`)** — ship with the plugin, apply everywhere,
+defined in `skills/plan/SKILL.md`:
+
+- **NAV-R-001**: no file > 300 LOC
+- **NAV-R-002**: no function > 50 LOC
+- **NAV-R-003**: no dead code
+- **NAV-R-004**: ≥ 80% coverage on modified files
+
+**Engine rules (`R-00x` in `.loop/memory/rules.md`)** — written by
+META-REVIEW from real execution mistakes, per project:
+
+- **R-001**: verify the parent directory before writing; never resolve a
+  bare filename against the home directory
+- **R-002**: evidence capture is `/verify`'s job — never pre-stage evidence
+
+**Project rules (`R-00x` in `kb/rules.md`)** — the {OWNER}'s own, and
+theirs alone to write. Nav never authors them and never assumes their
+content.
+
+Also invariant:
+
 - The `.loop/memory/` layer is append-only.
-- NDJSON logs use `.nav` extension.
+- NDJSON logs use the `.nav` extension.
 
 ---
 

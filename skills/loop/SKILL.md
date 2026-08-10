@@ -15,6 +15,17 @@ metadata:
 allowed-tools: Read Write Edit Bash Grep Glob Agent CronCreate CronDelete CronList NotebookEdit WebFetch
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 ## Before You Start — Read Memory
 
 Before dispatching any wave:
@@ -22,6 +33,8 @@ Before dispatching any wave:
 1. **Read `.loop/memory/rules.md`** in full. Mandatory constraints distilled from prior mistakes.
 2. **Read the last 5 entries of `.loop/memory/mistakes.nav`** (use `tail -5`). Note any `kind` or `tags` that match the work you're about to dispatch.
 3. **Read `.loop/memory/patterns.md`** for any pattern that bears on the current goal.
+
+**Cold start.** If `.loop/` does not exist, the project has not been initialized: run `bin/nav-init` once, then continue here. If `.loop/` exists but an individual memory file is absent or empty, treat it as empty and proceed — a missing ledger means a project with no recorded mistakes yet, not an error. Never halt on it, and never invent its contents.
 
 If any rule or recent mistake matches a task you're about to dispatch, surface it to the executor subagent's prompt as an additional constraint. Memory is not advisory.
 
@@ -78,11 +91,11 @@ You MUST create a task for each of these items and complete them in order. On ev
 2. **Load the contract** — read `contract.json` (sidecar); remember `completion_mode`, `confidence_threshold`, `budgets`
 3. **Load the plan** — schema-aware:
    - **Schema 2 (current):** read `.loop/goals/<id>/plan/00-overview.md`. Frontmatter carries the same `tasks[]` fields as legacy `plan.md` plus `phase_file`. `tracking.md` is the live ledger for resume.
-   - **Schema 1 (legacy):** read `.loop/goals/<id>/plan.md` if no `plan/` folder exists. Emit a `PLAN_LEGACY_FORMAT_DETECTED` journal event (do **not** halt). The founder is expected to run `skills/plan/migrate-single-file-plan.sh <id>` to upgrade; until then, `{PHASE_FILE}` and `{TRACKING_FILE}` are empty in dispatch prompts.
+   - **Schema 1 (legacy):** read `.loop/goals/<id>/plan.md` if no `plan/` folder exists. Emit a `PLAN_LEGACY_FORMAT_DETECTED` journal event (do **not** halt). The {OWNER} is expected to run `skills/plan/migrate-single-file-plan.sh <id>` to upgrade; until then, `{PHASE_FILE}` and `{TRACKING_FILE}` are empty in dispatch prompts.
    - Enumerate tasks with their `status`, `scope_paths`, `produces`, `consumes`, `depends_on` (and `phase_file` if schema 2).
 4. **Load state.json** — read `state.json`; resume from `stage` + `active_task` + last wave cursor; check `state.plan.schema_version` (1 or 2) to confirm the read path matched
-5. **Check budgets** — compute remaining `tokens`, `loops`, `retries_per_task`; if any exhausted, jump to step 8 with verdict `ESCALATED` (Section 8.4)
-6. **Re-run drift check** — at every restart, run `python3 tools/drift_check.py <goal_dir>`. On exit 0, proceed. On exit 2, write `state.blocked{class:DRIFT,reason}`, halt, and notify the founder. Append `DRIFT_CHECK_RERUN_PASSED` (exit 0) or `DRIFT_CHECK_RERUN_FAILED` (exit 2) to `journal.nav`.
+5. **Check budgets** — compute remaining `tokens`, `loops`, `retries_per_task`; if any exhausted, jump to step 8 with verdict `ESCALATED` (recovery path: *budget exhausted or underwater* — surface score + value/effort, let the {OWNER} raise budget, rescope, or stop; never auto-complete)
+6. **Re-run drift check** — at every restart, run `python3 tools/drift_check.py <goal_dir>`. On exit 0, proceed. On exit 2, write `state.blocked{class:DRIFT,reason}`, halt, and notify the {OWNER}. Append `DRIFT_CHECK_RERUN_PASSED` (exit 0) or `DRIFT_CHECK_RERUN_FAILED` (exit 2) to `journal.nav`.
 7. **Check interrupt signal** — read `state.control` (PAUSE/REDIRECT/CANCEL); honor at the next safe point
 
 ### 2. Analyze Waves
@@ -92,23 +105,23 @@ You MUST create a task for each of these items and complete them in order. On ev
 10. **Persist wave plan** — append to `state.json.waves[]` so a crash mid-wave can resume
 
 ### 3. Dispatch Wave
-11. **For each parallel-eligible task** — declare each parallel-eligible task as a Claude Code subagent with `isolation: worktree`. The harness creates the worktree at `<repo-root>/.claude/worktrees/<task-id>/` on a `worktree-<task-id>` branch; Nav declares the intent, the harness does the plumbing. Founder runs `git worktree list` (or `ls .claude/worktrees/`) to inspect. Dispatch the executor subagent with the `executor.md` template. Fill placeholders per the plan schema:
+11. **For each parallel-eligible task** — declare each parallel-eligible task as a Claude Code subagent with `isolation: worktree`. The harness creates the worktree at `<repo-root>/.claude/worktrees/<task-id>/` on a `worktree-<task-id>` branch; Nav declares the intent, the harness does the plumbing. {OWNER} runs `git worktree list` (or `ls .claude/worktrees/`) to inspect. Dispatch the executor subagent with the `executor.md` template. Fill placeholders per the plan schema:
     - **Schema 2 (folder):** `{PHASE_FILE}` = `plan/<phase_file>` from the task's frontmatter; `{TRACKING_FILE}` = `plan/tracking.md`. Include both in the prompt — the executor reads the phase file for steps and writes to `tracking.md` after each step.
     - **Schema 1 (legacy):** `{PHASE_FILE}` = ""; `{TRACKING_FILE}` = "". The executor prompt omits the "Your Phase File" and "Discipline Reminder" sections and replaces the closing line with the legacy-mode reminder (see `executor.md` Schema 1 fallback).
     - In both cases, also pass: contract excerpt (relevant criteria), task `scope_paths`, `produces`/`consumes` contracts, in-scope markers, `{WORKTREE_PATH}`.
 12. **For each serial task** — by default serial tasks run in the main checkout (no worktree isolation); dispatch the executor in the main worktree after parallel tasks complete (or first, if the wave is mostly serial). Only isolate a serial task into a worktree when the contract explicitly says otherwise. Same placeholder rules as step 11.
 13. **Wait for all dispatches in the wave** — collect `BLOCKED:<class>` returns, executor reports (with new `steps_completed[]` and `tracking_commits[]` fields), and any unhandled exceptions
-14. **On `BLOCKED`** — write `state.blocked{class,reason}`, halt, notify the founder (Section 8.3). Do not invent a path forward.
+14. **On `BLOCKED`** — write `state.blocked{class,reason}`, halt, notify the {OWNER} (recovery path: *blocked / reconcile*). Do not invent a path forward.
 15. **On executor success** — proceed to step 4 for each task. Schema 2 returns must include `tracking_commits[]`; cross-check those commits against `git log` to confirm the agent actually flipped `tracking.md` and not just claimed it did.
 
 ### 4. Review Each Task
 16. **Dispatch reviewer subagent per task** — read `evidence/reviews/<task-id>.md` for verdict; PASS/CHANGES. **Schema 2 additional check:** the reviewer must cross-check the executor's `steps_completed[]` against `tracking.md`'s checked items for this task (and against the SHAs in `tracking_commits[]` via `git log`). A mismatch is `CHANGES` with a diff in the review.
-17. **On CHANGES** — increment `task.attempts`; if `attempts < retries_per_task`, return to step 11 for that task with the reviewer's diff; if exhausted, escalate (Section 8.2)
+17. **On CHANGES** — increment `task.attempts`; if `attempts < retries_per_task`, return to step 11 for that task with the reviewer's diff; if exhausted, escalate (recovery path: *failed review / INCOMPLETE*)
 18. **On PASS for all tasks in wave** — proceed to step 5
 
 ### 5. Mechanical Verification
 19. **Run every entry in `contract.verification_commands[]`** — capture stdout+stderr+exit to `evidence/tests/<command-slug>.txt` (overwrite prior; freshness is required)
-20. **Mark each command** — PASS / FAIL / SKIP (with reason); if any FAIL, jump to step 7 with verdict `INCOMPLETE` (Section 8.2)
+20. **Mark each command** — PASS / FAIL / SKIP (with reason); if any FAIL, jump to step 7 with verdict `INCOMPLETE` (recovery path: *failed test / INCOMPLETE*)
 
 ### 6. Whole-Contract Verification
 21. **Call `/verify`** — it dispatches the verifier subagent and adjudicates; you provide contract, evidence bundle, plan state
@@ -119,10 +132,10 @@ You MUST create a task for each of these items and complete them in order. On ev
 24. **`COMPLETE`** → checkpoint: snapshot `state.json` + git ref to `checkpoints/<label>.json`; then move to deployment/closure approvals per `completion_mode`
 24a-pre. **DEBT HARVEST** — before META-REVIEW, dispatch the `/debt` skill (`skills/debt/SKILL.md`). For TypeScript/JavaScript, it runs `npx fallow audit` scoped to the just-closed goal's changes and appends new findings (dead code, duplication, complexity, circular dependencies, boundary violations) to `.loop/memory/debt.nav` (idempotent — already-tracked findings are skipped by fingerprint). Other languages are reported as not-yet-supported rather than approximated. The skill returns a summary (findings by category, new count) which the engine logs to `journal.nav` as `DEBT_HARVEST_COMPLETED`.
 24a. **META-REVIEW dispatch** — before flipping the registry status, invoke the memory skill (`skills/meta-review/SKILL.md`, stage S16) inline. Pass `goal_id`, `journal.nav`, `evidence/verification.md`, and the final `state.json`. The memory skill reads mistakes.nav, decides whether to append new entries, distill patterns, or promote recurrences to rules.md. It returns a summary of what was written.
-24b. **KB UPDATE** — after META-REVIEW, before flipping the registry status, run a KB update pass. Read `kb/product.md`, `kb/architecture.md`, `kb/principles.md`, `kb/rules.md`, `kb/glossary.md`, `kb/decisions.md`. For the just-closed goal, identify what changed: new modules/components → `architecture.md`; new product capabilities or scope boundaries → `product.md`; new principle patterns observed (e.g., a recurring ceiling category) → `kb/principles.md`; new project-level rules observed → `kb/rules.md`; new terminology introduced → `kb/glossary.md`; non-obvious choices made during execution → `kb/decisions.md` (as a new ADR). Append (never overwrite founder content); cite the goal_id as the source. If nothing changed, log `KB_UPDATE_NOOP` to the journal and continue. If founder-curated content is needed (e.g., "what is the product?"), surface the gap as a `KB_GAP` journal event and **halt CLOSE** — the founder must either fill the gap or explicitly defer it via the registry entry.
+24b. **KB UPDATE** — after META-REVIEW, before flipping the registry status, run a KB update pass. Read `kb/product.md`, `kb/architecture.md`, `kb/principles.md`, `kb/rules.md`, `kb/glossary.md`, `kb/decisions.md`. **If `kb/` does not exist at all**, the {OWNER} has not run `/nav:kb-init` — log `KB_ABSENT` to the journal, recommend `/nav:kb-init` in the close summary, and continue. Do **not** halt CLOSE on it: a project that has opted out of the KB must still be able to close a goal. Individual missing files are treated the same way — skip them, note them, continue. The `KB_GAP` halt below applies only when `kb/` exists and a *specific* file needs {OWNER}-curated content the engine cannot write. For the just-closed goal, identify what changed: new modules/components → `architecture.md`; new product capabilities or scope boundaries → `product.md`; new principle patterns observed (e.g., a recurring ceiling category) → `kb/principles.md`; new project-level rules observed → `kb/rules.md`; new terminology introduced → `kb/glossary.md`; non-obvious choices made during execution → `kb/decisions.md` (as a new ADR). Append (never overwrite {OWNER} content); cite the goal_id as the source. If nothing changed, log `KB_UPDATE_NOOP` to the journal and continue. If {OWNER}-curated content is needed (e.g., "what is the product?"), surface the gap as a `KB_GAP` journal event and **halt CLOSE** — the {OWNER} must either fill the gap or explicitly defer it via the registry entry.
 25. **`INCOMPLETE`** → blocked criterion list returned by `/verify`; create remediation task(s) targeting the unmet criteria; loop back to step 7 of the wave analyzer if remediation is non-trivial, or step 11 if trivial; **then dispatch DEBT HARVEST** (capture shortcuts even if the goal didn't finish); **then dispatch META-REVIEW** (the gap that produced INCOMPLETE is itself a candidate mistake); **then KB UPDATE** (note the gap as a `KB_GAP` if it surfaced new product truth the KB didn't have)
-26. **`UNVERIFIED`** → either generate an evidence-producing task, or route the single unprovable criterion to founder sign-off via the contract's `verification_method: human` path; **then dispatch DEBT HARVEST**; **then dispatch META-REVIEW** (the freshness/contamination failure is the load-bearing case for memory); **then KB UPDATE**
-27. **Budget exhausted (token/loop/retry)** → write `state.blocked{class:BUDGET_EXHAUSTED,reason}`, notify founder with current score + value/effort; never auto-complete (Section 8.4); dispatch META-REVIEW with a note that budget exhaustion is the cause; KB UPDATE is optional here (only if the partial work produced KB-relevant changes); DEBT HARVEST is **required** even on partial work — shortcuts taken under pressure are exactly the ones most likely to rot
+26. **`UNVERIFIED`** → either generate an evidence-producing task, or route the single unprovable criterion to {OWNER} sign-off via the contract's `verification_method: human` path; **then dispatch DEBT HARVEST**; **then dispatch META-REVIEW** (the freshness/contamination failure is the load-bearing case for memory); **then KB UPDATE**
+27. **Budget exhausted (token/loop/retry)** → write `state.blocked{class:BUDGET_EXHAUSTED,reason}`, notify {OWNER} with current score + value/effort; never auto-complete (recovery path: *budget exhausted*); dispatch META-REVIEW with a note that budget exhaustion is the cause; KB UPDATE is optional here (only if the partial work produced KB-relevant changes); DEBT HARVEST is **required** even on partial work — shortcuts taken under pressure are exactly the ones most likely to rot
 28. **`CANCEL` signal received** → checkpoint; flush partial work + discoveries to `backlog.json`; mark goal `CANCELLED` in registry; META-REVIEW is optional for CANCELLED goals — skip if no evidence was produced; KB UPDATE is also optional — skip for pure CANCELLED with no KB-relevant discoveries; DEBT HARVEST is **optional** — only run if source files were written before the CANCEL
 
 ### 8. Persist State
@@ -147,7 +160,7 @@ You MUST create a task for each of these items and complete them in order. On ev
 digraph nav_engine {
     "Load state + budgets + control" [shape=box];
     "Budget exhausted?" [shape=diamond];
-    "ESCALATED → notify founder" [shape=box];
+    "ESCALATED → notify {OWNER}" [shape=box];
     "CANCEL signal?" [shape=diamond];
     "CANCEL: checkpoint + flush backlog + mark CANCELLED" [shape=box];
     "Analyze waves (wave-analyzer.md)" [shape=box];
@@ -170,7 +183,7 @@ digraph nav_engine {
     "Persist state.json + journal.nav" [shape=box];
 
     "Load state + budgets + control" -> "Budget exhausted?";
-    "Budget exhausted?" -> "ESCALATED → notify founder" [label="yes"];
+    "Budget exhausted?" -> "ESCALATED → notify {OWNER}" [label="yes"];
     "Budget exhausted?" -> "CANCEL signal?" [label="no"];
     "CANCEL signal?" -> "CANCEL: checkpoint + flush backlog + mark CANCELLED" [label="yes"];
     "CANCEL signal?" -> "Analyze waves (wave-analyzer.md)" [label="no"];
@@ -200,7 +213,7 @@ digraph nav_engine {
 }
 ```
 
-**The terminal state is `CLOSED`.** Other terminal-but-not-closed states: `BLOCKED` (founder must resolve), `ESCALATED` (founder must raise budget or rescope), `CANCELLED` (founder-initiated).
+**The terminal state is `CLOSED`.** Other terminal-but-not-closed states: `BLOCKED` ({OWNER} must resolve), `ESCALATED` ({OWNER} must raise budget or rescope), `CANCELLED` ({OWNER}-initiated).
 
 ## Serial Opt-Out
 
@@ -224,14 +237,14 @@ These three files are the resumability surface (I4). A crash mid-tick is recover
 
 ## Continuous Execution
 
-Once a goal is ACTIVE and the engine has started, advance wave→wave→task→task without prompting. The only reasons to stop and surface to the founder are:
+Once a goal is ACTIVE and the engine has started, advance wave→wave→task→task without prompting. The only reasons to stop and surface to the {OWNER} are:
 
-- `BLOCKED` with a class the engine cannot resolve (missing dependency, ambiguous intent, founder decision required)
+- `BLOCKED` with a class the engine cannot resolve (missing dependency, ambiguous intent, {OWNER} decision required)
 - Budget exhaustion (token / loop / retry) — `ESCALATED`
 - Verdict `UNVERIFIED` requiring human sign-off on a single criterion
 - `CANCEL` signal received
 
-Everything else advances automatically. The interruption protocol (PAUSE/REDIRECT/CANCEL) is how the founder enters the loop; that is the *only* intended human-in-loop point during execution.
+Everything else advances automatically. The interruption protocol (PAUSE/REDIRECT/CANCEL) is how the {OWNER} enters the loop; that is the *only* intended human-in-loop point during execution.
 
 ## Key Patterns
 
@@ -239,9 +252,9 @@ Everything else advances automatically. The interruption protocol (PAUSE/REDIREC
 
 **Two independent signals before advancing.** Executor success alone is not enough. Every wave passes through reviewer (per-task) and verifier (whole-contract) before the engine considers work done. If either is missing, advance is blocked.
 
-**Checkpoint before irreversible transitions.** Reconcile, deployment, close, RECONTRACT — all take a `checkpoints/<label>.json` snapshot first. The checkpoint is the rollback surface (I15, Section 8.7).
+**Checkpoint before irreversible transitions.** Reconcile, deployment, close, RECONTRACT — all take a `checkpoints/<label>.json` snapshot first. The checkpoint is the rollback surface (invariant I15: checkpoint before major transitions).
 
-**Budgets are recommendations, not completions.** When token or loop budget exhausts, the engine surfaces the gap with current score and value/effort. The founder decides: raise budget, rescope, or stop. The engine never silently closes.
+**Budgets are recommendations, not completions.** When token or loop budget exhausts, the engine surfaces the gap with current score and value/effort. The {OWNER} decides: raise budget, rescope, or stop. The engine never silently closes.
 
 **Discoveries go to the backlog.** Executor returns a `discoveries: [...]` field? Write to `.loop/backlog.json` (I19). Do not expand the active scope. Scope grows only via RECONTRACT.
 
@@ -271,6 +284,6 @@ Everything else advances automatically. The interruption protocol (PAUSE/REDIREC
 
 **Advance waves. Verify before claiming done. Honor the gate. Never auto-complete.**
 
-A goal without waves is a serial slog. A wave without verification is theater. A verification without the gate is a trust-me. `/loop` is the engine that holds all three together — and stops when the founder says stop, the budget runs out, or the contract is satisfied.
+A goal without waves is a serial slog. A wave without verification is theater. A verification without the gate is a trust-me. `/loop` is the engine that holds all three together — and stops when the {OWNER} says stop, the budget runs out, or the contract is satisfied.
 
-**The KB must be current before CLOSE.** Step 24b runs after META-REVIEW and blocks CLOSE if a `KB_GAP` surfaces founder-curated content the engine cannot fill on its own. The product truth lives in `kb/`; the engine scar tissue lives in `.loop/memory/`. Both layers are required, and both are kept current by `/loop` at goal close.
+**The KB must be current before CLOSE.** Step 24b runs after META-REVIEW and blocks CLOSE if a `KB_GAP` surfaces {OWNER}-curated content the engine cannot fill on its own. The product truth lives in `kb/`; the engine scar tissue lives in `.loop/memory/`. Both layers are required, and both are kept current by `/loop` at goal close.

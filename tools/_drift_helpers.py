@@ -1,7 +1,8 @@
 """Private helpers for tools.drift_check.
 
 Pure parsing/path utilities. No I/O beyond reading the files the caller passes
-in. Kept separate so tools/drift_check.py stays under the 300 LOC budget (R-001).
+in. Kept separate so tools/drift_check.py stays under the 300 LOC budget
+(NAV-R-001).
 """
 from __future__ import annotations
 
@@ -82,14 +83,36 @@ def phase_step_text(phase_path: Path) -> str:
     return "\n".join(m.group(1) for m in _STEP_LINE_RE.finditer(text))
 
 
-def resolve_path(raw: str, goal_dir: Path, kb_root: Path) -> Path:
-    """Resolve a contract/plan path string. See tools/drift_check.py docstring."""
+def project_root(goal_dir: Path) -> Path:
+    """The directory that owns `.loop/` — `kb/` paths resolve against it.
+
+    Previously derived from the location of drift_check.py itself, so in an
+    installed plugin a contract citing `kb/product.md` resolved against the
+    plugin directory instead of the user's project.
+    """
+    for parent in goal_dir.parents:
+        if (parent / ".loop").is_dir():
+            return parent
+    # Conventional layout is <root>/.loop/goals/<id>; fall back to that.
+    if len(goal_dir.parents) >= 3:
+        return goal_dir.parents[2]
+    return goal_dir
+
+
+def resolve_path(raw: str, goal_dir: Path, project_dir: Path) -> Path:
+    """Resolve a contract/plan path string. See tools/drift_check.py docstring.
+
+    `kb/...` is joined to project_dir WHOLE. An earlier version stripped the
+    leading "kb" component before joining, which meant the third argument had
+    to be the kb directory itself — while every caller passed a repo root, so
+    `kb/product.md` resolved to `<root>/product.md` and never matched.
+    """
     p = Path(raw)
     if p.is_absolute():
         return p
     parts = p.parts
     if parts and parts[0] == "kb":
-        return kb_root.joinpath(*parts[1:])
+        return project_dir / p
     return goal_dir / p
 
 

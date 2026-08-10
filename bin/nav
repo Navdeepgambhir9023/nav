@@ -6,6 +6,7 @@
 # slash-commands. No business logic lives here.
 #
 # Usage:
+#   nav init [root]       scaffold .loop/ in a project (delegate to bin/nav-init)
 #   nav run <goal-id>     headless /loop <goal-id>  (claude -p ... /loop ...)
 #   nav doctor            delegate to bin/nav-doctor
 #   nav update <verb>     delegate to bin/nav-update (verb: check|apply|rollback|dismiss)
@@ -31,6 +32,7 @@ usage() {
 nav — CLI dispatcher for the Nav engine
 
 Usage:
+  nav init [root]          Scaffold .loop/ runtime tree (idempotent)
   nav run <goal-id>        Headless: invoke /loop <goal-id>
   nav doctor               Run bin/nav-doctor
   nav update <verb>        Run bin/nav-update <verb>
@@ -100,6 +102,10 @@ dispatch_sibling() {
 }
 
 case "${1:-help}" in
+  init)
+    shift
+    dispatch_sibling nav-init "$@"
+    ;;
   run)
     shift
     run_goal "${1:-}"

@@ -1,0 +1,243 @@
+#!/usr/bin/env bash
+# bin/nav-init — scaffold the .loop/ runtime tree in a project.
+#
+# Every Nav skill opens by reading .loop/memory/rules.md, .loop/registry.json
+# and friends. Nothing created them: on a fresh install those mandatory reads
+# failed and each skill had to improvise. This is the bootstrap.
+#
+# Idempotent by construction: an existing file is never overwritten, only
+# reported as kept. Safe to re-run after an upgrade to pick up new files.
+#
+# The knowledge base (kb/) is deliberately NOT created here — it is
+# per-project founder content, scaffolded by the /nav:kb-init skill.
+#
+# Usage:
+#   bin/nav-init [PROJECT_ROOT] [--profile NAME]
+#
+# --profile sets who Nav addresses. It changes vocabulary ONLY — every gate,
+# default and question is identical across profiles. Default: founder.
+#   founder | engineer | pm | tech-lead | researcher
+#
+# Exit codes:
+#   0  — tree present (created or already there)
+#   2  — usage / configuration error
+
+set -uo pipefail
+
+PROJECT_ROOT=""
+PROFILE=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --profile)
+      PROFILE="${2:-}"
+      if [[ -z "$PROFILE" ]]; then
+        echo "error: --profile needs a name" >&2
+        exit 2
+      fi
+      shift 2
+      ;;
+    --profile=*)
+      PROFILE="${1#*=}"
+      shift
+      ;;
+    -h|--help)
+      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      PROJECT_ROOT="$1"
+      shift
+      ;;
+  esac
+done
+
+# profile -> the noun Nav uses when it addresses the human who owns a
+# decision. Resolved once, here, so skills read a label and never a table.
+profile_label() {
+  case "$1" in
+    founder)    echo "founder" ;;
+    engineer)   echo "engineer" ;;
+    pm)         echo "product manager" ;;
+    tech-lead)  echo "tech lead" ;;
+    researcher) echo "researcher" ;;
+    *)          return 1 ;;
+  esac
+}
+
+if [[ -z "$PROFILE" ]]; then
+  PROFILE="founder"
+  PROFILE_CONFIRMED="false"
+else
+  PROFILE_CONFIRMED="true"
+fi
+
+if ! PROFILE_LABEL="$(profile_label "$PROFILE")"; then
+  echo "error: unknown profile '$PROFILE'" >&2
+  echo "       valid: founder engineer pm tech-lead researcher" >&2
+  exit 2
+fi
+
+PROJECT_ROOT="${PROJECT_ROOT:-$(pwd)}"
+
+case "$PROJECT_ROOT" in
+  /*) ;;
+  *)  PROJECT_ROOT="$(cd "$PROJECT_ROOT" 2>/dev/null && pwd)" || {
+        echo "error: project root not found: ${1:-$(pwd)}" >&2
+        exit 2
+      } ;;
+esac
+
+if [[ ! -d "$PROJECT_ROOT" ]]; then
+  echo "error: project root not found: $PROJECT_ROOT" >&2
+  exit 2
+fi
+
+cd "$PROJECT_ROOT"
+
+CREATED=0
+KEPT=0
+
+NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+ensure_dir() {
+  if [[ -d "$1" ]]; then
+    KEPT=$((KEPT + 1))
+  else
+    mkdir -p "$1" && echo "  created  $1/" && CREATED=$((CREATED + 1))
+  fi
+}
+
+# ensure_file PATH <<< content — writes only when absent.
+ensure_file() {
+  local path="$1"
+  local content
+  content="$(cat)"
+  if [[ -e "$path" ]]; then
+    KEPT=$((KEPT + 1))
+    return 0
+  fi
+  mkdir -p "$(dirname "$path")"
+  printf '%s' "$content" > "$path"
+  echo "  created  $path"
+  CREATED=$((CREATED + 1))
+}
+
+echo "nav-init: $PROJECT_ROOT"
+echo
+
+ensure_dir ".loop"
+ensure_dir ".loop/goals"
+ensure_dir ".loop/memory"
+ensure_dir ".loop/memory/products"
+ensure_dir ".loop/checkpoints"
+
+# The active-goal pointer. Empty means "no goal in flight" and is the
+# correct resting state — I1 allows at most one active goal.
+ensure_file ".loop/active" </dev/null
+
+ensure_file ".loop/registry.json" <<'EOF'
+{
+  "active": null,
+  "goals": []
+}
+EOF
+
+# Who Nav addresses. `label` is what skills substitute for {OWNER}; `profile`
+# is the machine name. Vocabulary only — no gate, default, or question
+# differs between profiles. `confirmed` is false until the human has actually
+# chosen, which is /goal's cue to ask once and never again.
+ensure_file ".loop/config.json" <<EOF
+{
+  "profile": "$PROFILE",
+  "label": "$PROFILE_LABEL",
+  "confirmed": $PROFILE_CONFIRMED
+}
+EOF
+
+ensure_file ".loop/backlog.json" <<'EOF'
+{
+  "items": []
+}
+EOF
+
+ensure_file ".loop/memory/rules.md" <<'EOF'
+# Rules
+
+Mandatory rules distilled from `mistakes.nav` entries that recurred.
+Skills, subagents, and the `PreToolUse` hook must obey these.
+
+Format mirrors `CLAUDE.md`: short, imperative, no rationale (rationale
+lives in `mistakes.nav` as the source entry).
+
+These are ENGINE rules, numbered `R-00x`, and they are written by
+META-REVIEW — not by hand. Project rules live in `kb/rules.md` and are
+yours to write. Framework-authored code-quality rules are numbered
+`NAV-R-00x` and ship inside the skills themselves.
+
+<!-- META-REVIEW appends promoted rules below this line. -->
+EOF
+
+ensure_file ".loop/memory/patterns.md" <<'EOF'
+# Patterns
+
+Pattern-level learnings distilled by META-REVIEW (stage S16). Each entry
+documents a behavior that recurred across multiple goals or that the
+framework's design only made visible through dogfooding.
+
+Skills should read this file at the start of a goal and surface
+relevant patterns to the {OWNER} or planner.
+
+<!-- META-REVIEW appends patterns (P-00x) below this line. -->
+EOF
+
+# NDJSON ledgers — one JSON object per line, append-only.
+ensure_file ".loop/memory/mistakes.nav" </dev/null
+ensure_file ".loop/memory/debt.nav" </dev/null
+
+ensure_file ".loop/memory/index.json" <<EOF
+{
+  "mistakes_count": 0,
+  "patterns_count": 0,
+  "rules_count": 0,
+  "debt_count": 0,
+  "last_mistake_id": null,
+  "last_pattern_id": null,
+  "last_rule_id": null,
+  "last_debt_id": null,
+  "last_updated": "$NOW"
+}
+EOF
+
+# An explicit --profile on an existing project must actually take effect;
+# ensure_file never overwrites, so re-point it here.
+if [[ "$PROFILE_CONFIRMED" == "true" && -f ".loop/config.json" ]]; then
+  if python3 - "$PROFILE" "$PROFILE_LABEL" <<'PYEOF'
+import json, sys, pathlib
+profile, label = sys.argv[1], sys.argv[2]
+p = pathlib.Path(".loop/config.json")
+try:
+    cfg = json.loads(p.read_text())
+except (OSError, json.JSONDecodeError):
+    cfg = {}
+if cfg.get("profile") == profile and cfg.get("confirmed") is True:
+    sys.exit(1)          # already set; nothing to report
+cfg.update({"profile": profile, "label": label, "confirmed": True})
+p.write_text(json.dumps(cfg, indent=2) + "\n")
+PYEOF
+  then
+    echo "  updated  .loop/config.json (profile: $PROFILE)"
+  fi
+fi
+
+echo
+echo "summary: $CREATED created, $KEPT already present"
+echo "profile: $PROFILE (\"$PROFILE_LABEL\")"
+
+if [[ ! -d "kb" ]]; then
+  echo
+  echo "next: run /nav:kb-init to scaffold the knowledge base (kb/),"
+  echo "      then /nav:goal to define your first contract."
+fi
+
+exit 0

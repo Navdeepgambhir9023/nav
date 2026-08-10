@@ -77,7 +77,7 @@ Task tool (general-purpose):
          specific reason rather than guessing high.
 
     **Be honest.** A criterion that "probably" passes is not a confidence-0.9
-    pass. If the bench is flaky, confidence is 0.6, not 0.95. The founder
+    pass. If the bench is flaky, confidence is 0.6, not 0.95. The {OWNER}
     needs your real read to make shipping decisions.
 
     ## Output Format
@@ -119,7 +119,7 @@ Task tool (general-purpose):
         }
       ],
       "overall_confidence": 0.91,
-      "verifier_notes": "All mandatory criteria satisfied with adequate confidence. C3 finding noted as non-breaking but should be discussed with the founder."
+      "verifier_notes": "All mandatory criteria satisfied with adequate confidence. C3 finding noted as non-breaking but should be discussed with the {OWNER}."
     }
     ```
 
@@ -131,7 +131,7 @@ Task tool (general-purpose):
     - `note` is one sentence; cite file:line where relevant.
     - `overall_confidence` is the geometric mean of per-criterion confidences
       for satisfied mandatory criteria (or 0 if none satisfied).
-    - `verifier_notes` is 1–3 sentences summarizing the picture for the founder.
+    - `verifier_notes` is 1–3 sentences summarizing the picture for the {OWNER}.
 
     ## Hard Rules
 
@@ -139,7 +139,7 @@ Task tool (general-purpose):
     - Cite file:line when judging code.
     - Cite command + run when judging output.
     - Distinguish "not satisfied" from "satisfied but low confidence" — the
-      verdict differs (`INCOMPLETE` vs `UNVERIFIED`), and the founder needs
+      verdict differs (`INCOMPLETE` vs `UNVERIFIED`), and the {OWNER} needs
       the right remediation.
     - Run `stat` or `ls -la` to compare mtimes when freshness is in doubt.
 

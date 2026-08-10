@@ -1,6 +1,6 @@
 # Executor Subagent Prompt Template
 
-Use this template when `/loop` dispatches a single plan task. The executor is an **isolated subagent**: its context contains only the task spec, the relevant contract excerpt, and the worktree it's been assigned. It does not see `/loop`'s state, the founder's chat history, or other executors' work.
+Use this template when `/loop` dispatches a single plan task. The executor is an **isolated subagent**: its context contains only the task spec, the relevant contract excerpt, and the worktree it's been assigned. It does not see `/loop`'s state, the {OWNER}'s chat history, or other executors' work.
 
 ```
 Task tool (general-purpose):
@@ -209,6 +209,7 @@ Task tool (general-purpose):
 - `{PHASE_FILE}` — the relative path (under `.loop/goals/{GOAL_ID}/plan/`) to the phase file holding the task's TDD steps; filled from `tasks[].phase_file` in `00-overview.md` (schema 2). For schema 1 legacy plans, this is the empty string and the discipline reminder at the end of this template is replaced with a legacy-mode reminder.
 - `{TRACKING_FILE}` — the relative path (under `.loop/goals/{GOAL_ID}/plan/`) to `tracking.md`. For schema 1 legacy plans, this is the empty string.
 - `{WORKTREE_PATH}` — the worktree `/loop` created for this task (parallel mode) or the main checkout (serial mode)
+- `{OWNER}` — the label from `.loop/config.json` (default "founder"); how the executor should refer to the human who owns a decision
 
 **Schema 1 fallback:** when `{PHASE_FILE}` and `{TRACKING_FILE}` are empty (legacy `plan.md`), `/loop` strips the "Your Phase File" and "Discipline Reminder" sections from the rendered prompt and replaces the closing line with: "No phase file or tracking file apply for legacy plans; proceed task-by-task and return `steps_completed: [<the one step you took>]`." `/loop` also writes `phase_file_skipped_reason: "legacy_schema"` to `state.json.plan` for the goal.
 

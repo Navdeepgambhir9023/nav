@@ -8,14 +8,28 @@ metadata:
   entrypoints: [plan_decompose]
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 ## Before You Start — Read Memory
 
 Before decomposing the contract:
 
 1. **Read `.loop/memory/rules.md`** in full. Mandatory constraints distilled from prior mistakes.
 2. **Read the last 5 entries of `.loop/memory/mistakes.nav`** (use `tail -5`) AND `.loop/memory/patterns.md` for any pattern or prior mistake that bears on the current goal (e.g. P-001 — wave-analyzer does not check transitive require targets). Note any `kind` or `tags` that match the work you're about to do.
-3. **Read `kb/rules.md`** in full. R-001–R-004 are the project's mandatory codebase-quality rules. Every task in the plan must respect them; the self-review will refuse to write a plan that violates them.
-If any rule or recent mistake matches the task at hand, surface it to the founder before writing the plan. Memory is not advisory.
+3. **Read `kb/rules.md`** if it exists. These are the *{OWNER}'s* project rules, numbered `R-00x` in their own namespace. They are additive constraints on the plan — they never replace the framework's own quality rules (`NAV-R-001`–`NAV-R-004`, defined in step 12 below).
+
+**Cold start.** If `.loop/` does not exist, the project has not been initialized: run `bin/nav-init` once, then continue here. If `.loop/` exists but an individual memory file is absent or empty, treat it as empty and proceed — a missing ledger means a project with no recorded mistakes yet, not an error. `kb/rules.md` is likewise optional: absent means the {OWNER} has declared no project rules, so only `NAV-R-00x` apply. Never halt on a missing memory or KB file, and never invent its contents.
+
+If any rule or recent mistake matches the task at hand, surface it to the {OWNER} before writing the plan. Memory is not advisory.
 
 # Plan — From Contract to Workable Plan Folder
 
@@ -53,7 +67,7 @@ The plan looks authoritative the moment the folder exists, but a plan that doesn
 6. **Write phase files** — bite-sized TDD steps (or non-TDD shape for KB / config / doc tasks)
 7. **Write `00-overview.md`** — frontmatter (task DAG) + body (Goal, Architecture, Tech Stack, Phases Index, self-review checklist)
 8. **Write `tracking.md`** — one `- [ ]` per step, no `- [x]`s
-9. **Apply architecture approval policy** — if the goal is non-trivial (unclear approach, or `research.md` exists with a `technical` trigger), present the plan folder to the founder for sign-off before hand-off
+9. **Apply architecture approval policy** — if the goal is non-trivial (unclear approach, or `research.md` exists with a `technical` trigger), present the plan folder to the {OWNER} for sign-off before hand-off
 10. **Self-review (the checklist, mechanically)** — every box must be checkable; if not, fix inline or escalate
 11. **Hand off** — atomic commit; update `state.json`; invoke `/loop`
 
@@ -65,20 +79,26 @@ You MUST create a task for each of these items and complete them in order.
 
 1. **Verify the active goal's status** — read `.loop/active` and `contract.json.status`; refuse if not ACTIVE
 2. **Scope check** — read the contract's `in_scope`/`out_of_scope`; if the contract covers multiple independent subsystems, stop and return to `/goal` for decomposition. One contract = one plan folder.
-3. **Global rules check** — verify `CLAUDE.md` exists; if not, halt and tell the founder to run the rules-generation skill first (or hand-write the relevant invariants). Do not produce a plan without project-level guardrails in place.
+3. **Global rules check** — verify a `CLAUDE.md` exists **at the {OWNER}'s project root** (the directory that owns `.loop/`). If not, halt and tell the {OWNER} to run `/nav:kb-init` (or hand-write the relevant invariants). Do not produce a plan without project-level guardrails in place. **Never** satisfy this check with the `CLAUDE.md` shipped inside the Nav plugin directory — that file describes the Nav framework, not the {OWNER}'s product, and treating it as project context is how an agent ends up building Nav inside someone else's repo.
 4. **Research check** — read `.loop/goals/<id>/research.md` if it exists (written by `/goal --research`); its findings inform decomposition and, for a `technical` trigger, the architecture-approval decision at step 9
 5. **Legacy plan check** — read `.loop/goals/<id>/plan.md` (if it exists); if found, run `skills/plan/migrate-single-file-plan.sh <goal-id>` to convert it to the new folder shape, then return to `/goal` for re-planning (do not auto-proceed with the migrated folder as if it were a fresh plan — the migration is a shape upgrade, not a re-plan)
 
 ### 2. Load Contract + Memory + KB Rules
 
 6. **Read `contract.json`** — enumerate `acceptance_criteria[]` (mandatory vs. non-mandatory), `verification_commands[]`, `budgets`, `business_outcome`
-7. **Read `contract.md`** — for context on intent and the founder's framing
+7. **Read `contract.md`** — for context on intent and the {OWNER}'s framing
 8. **Read resources** (if `.loop/resources.json` exists) — note `hours`, `token_budget`, `focus_capacity`; flag in the plan if the work would breach them
 9. **Read `.loop/memory/rules.md`** — engine-level mandatory rules
 10. **Read last 5 entries of `.loop/memory/mistakes.nav`** — surface any `kind` or `tags` matching the work
 11. **Read `.loop/memory/patterns.md`** — surface any pattern that bears on the goal
 11a. **Read `.loop/memory/debt.nav`** — check whether any entry's `file` falls under this goal's likely `scope_paths`. If so, note it during Decompose (step 14) so the plan can decide, per task, whether to fix it in passing or explicitly leave it — see the self-review checklist item in "Group into Phases."
-12. **Read `kb/rules.md`** — R-001 (≤ 300 LOC/file), R-002 (≤ 50 LOC/function), R-003 (no dead code), R-004 (≥ 80% coverage on modified files). These are encoded into the self-review checklist below.
+12. **Apply the framework's code-quality rules** — these are framework-authored and travel with the plugin, so they hold in every project whether or not the {OWNER} has written any rules of their own:
+    - **`NAV-R-001`** — no file exceeds 300 LOC
+    - **`NAV-R-002`** — no function exceeds 50 LOC
+    - **`NAV-R-003`** — no dead code (no commented-out blocks, no unused exports)
+    - **`NAV-R-004`** — ≥ 80% test coverage on modified files
+
+    They are encoded into the self-review checklist below. **Three rule namespaces exist and must not be conflated:** `NAV-R-00x` are these framework rules; `R-00x` in `.loop/memory/rules.md` are engine rules written by META-REVIEW from real mistakes; `R-00x` in `kb/rules.md` are the {OWNER}'s project rules. The last two share a prefix but live in different files and are never merged — when citing a rule, name its file.
 13. **Read similar prior plans** (if `registry.json` has goals for the same product) — what worked, what was too big, what needed re-decomposition
 
 ### 3. Decompose
@@ -137,22 +157,23 @@ You MUST create a task for each of these items and complete them in order.
 
 ### 9. Architecture Approval (if required)
 
-36. **Check whether architecture approval applies** — required if the goal's approach was non-obvious (unclear root cause/design at intake, or `research.md` carries a `technical` trigger); route the plan folder through the founder for review if so
-37. **Present plan summary** — task count, phase count, wave count (estimated from analyzer preview), criteria coverage, resources impact, key risks. Point the founder at the plan folder.
-38. **Apply approval** — if approved, mark plan status `APPROVED`; if rejected, return to step 14 with the founder's notes
+36. **Check whether architecture approval applies** — required if the goal's approach was non-obvious (unclear root cause/design at intake, or `research.md` carries a `technical` trigger); route the plan folder through the {OWNER} for review if so
+37. **Present plan summary** — task count, phase count, wave count (estimated from analyzer preview), criteria coverage, resources impact, key risks. Point the {OWNER} at the plan folder.
+38. **Apply approval** — if approved, mark plan status `APPROVED`; if rejected, return to step 14 with the {OWNER}'s notes
 
 ### 10. Self-Review (mechanically, against the checklist)
 
-Run the checklist in `00-overview.md` now. Every box must be checkable. If any box is unchecked, fix the plan inline. If a fix isn't possible, escalate to the founder with the specific gap.
+Run the checklist in `00-overview.md` now. Every box must be checkable. If any box is unchecked, fix the plan inline. If a fix isn't possible, escalate to the {OWNER} with the specific gap.
 
 - [ ] All `mandatory` criteria covered
 - [ ] DAG cycle-free
 - [ ] Parallel candidates have disjoint `scope_paths`
 - [ ] Every task has a `phase_file` that exists in the folder
-- [ ] **R-001:** No file in any task's `scope_paths` currently exceeds 300 LOC, or the task is split
-- [ ] **R-002:** No task in the plan implies a function > 50 LOC (estimate from `approach`; if the executor's implementation could plausibly exceed the cap, split or add a sub-task)
-- [ ] **R-003:** No commented-out code blocks in any `scope_paths`; no unused exports (`/debt`'s static analysis will catch these post-close, but don't plan them in deliberately)
-- [ ] **R-004:** Every `produces` artifact has a corresponding test in the phase file's "Test:" line (or the task is a non-code task with a non-TDD verification step)
+- [ ] **NAV-R-001:** No file in any task's `scope_paths` currently exceeds 300 LOC, or the task is split
+- [ ] **NAV-R-002:** No task in the plan implies a function > 50 LOC (estimate from `approach`; if the executor's implementation could plausibly exceed the cap, split or add a sub-task)
+- [ ] **NAV-R-003:** No commented-out code blocks in any `scope_paths`; no unused exports (`/debt`'s static analysis will catch these post-close, but don't plan them in deliberately)
+- [ ] **NAV-R-004:** Every `produces` artifact has a corresponding test in the phase file's "Test:" line (or the task is a non-code task with a non-TDD verification step)
+- [ ] **{OWNER} rules:** every rule in `kb/rules.md` (if the file exists) is respected by every task
 - [ ] No placeholders: scan for "TBD", "TODO", "implement later", "fill in", "similar to Task N"
 - [ ] Type / method / identifier names consistent across phase files
 - [ ] Each task's `acceptance` is verifiable
@@ -164,15 +185,15 @@ Run the planning-boundary drift check before handing off to `/loop`. A drift bet
 
 1. **Run** `python3 tools/drift_check.py <goal_dir>` (where `<goal_dir>` is `.loop/goals/<id>`). Exit codes: `0` clean, `1` script error, `2` drift detected (stderr names the offending `file:line`).
 2. **Exit 0** → proceed to "11. Hand Off".
-3. **Exit 2** → HALT. Surface the drift to the founder with the `file:line`, and propose `RECONTRACT` (return to `/goal`), plan amend (fix in place and re-run), or upstream rollback (revert the offending change and re-run). Do not hand off a drifting plan.
+3. **Exit 2** → HALT. Surface the drift to the {OWNER} with the `file:line`, and propose `RECONTRACT` (return to `/goal`), plan amend (fix in place and re-run), or upstream rollback (revert the offending change and re-run). Do not hand off a drifting plan.
 4. **Exit 1** → fix the script error and re-run.
-5. **Prototype skip** — if the contract's `execution_mode` is `prototype` AND the contract has ≤3 acceptance criteria AND the founder approved inline-execution at intake, the drift check may be skipped. Log the skip to `journal.nav` with reason `prototype_skip`.
+5. **Prototype skip** — if the contract's `execution_mode` is `prototype` AND the contract has ≤3 acceptance criteria AND the {OWNER} approved inline-execution at intake, the drift check may be skipped. Log the skip to `journal.nav` with reason `prototype_skip`.
 6. **Journal event** — append `DRIFT_CHECK_PASSED` or `DRIFT_CHECK_FAILED` to `<goal_dir>/journal.nav` (NDJSON: `{"ts": ..., "goal": "<id>", "event": ..., "detail": "<exit_code or skip_reason>"}`) before the handoff commit.
 ### 11. Hand Off
 
 39. **Atomic commit** — the entire plan folder + state update in one commit. Commit message includes the goal id and the task count.
 40. **Update `state.json`** — `plan_status: APPROVED`, `stage: PLAN_COMPLETE`, `plan.path = ".loop/goals/<id>/plan"`, `plan.schema = 2`
-41. **Hand off to `/loop`** — do NOT auto-start; `/loop` is invoked by the founder or by the engine's next-tick logic
+41. **Hand off to `/loop`** — do NOT auto-start; `/loop` is invoked by the {OWNER} or by the engine's next-tick logic
 
 ## Populate architecture_intent
 
@@ -201,7 +222,7 @@ The full dot graph (50+ lines) is omitted here — it mirrors the "Process Summa
 ```
 load contract → load memory+KB → decompose → map criteria → group phases
   → write phase files → write 00-overview.md + tracking.md
-  → self-review (R-001..R-004) → drift check → architecture approval (if required)
+  → self-review (NAV-R-001..NAV-R-004) → drift check → architecture approval (if required)
   → atomic commit + state.json → hand off to /loop
 ```
 
@@ -246,9 +267,9 @@ For very small goals (≤3 tasks, no wave analysis needed, prototype mode), `/pl
 
 - The active goal's `contract.json.classification.execution_mode` is `prototype` AND
 - The contract has ≤3 acceptance criteria AND
-- The founder explicitly approved inline-execution at intake
+- The {OWNER} explicitly approved inline-execution at intake
 
-In all other cases, run `/plan`. The plan folder is the artifact a founder hands to a collaborator when they need help — having one is a forcing function for clarity.
+In all other cases, run `/plan`. The plan folder is the artifact a {OWNER} hands to a collaborator when they need help — having one is a forcing function for clarity.
 
 ## Relationship to Other Skills
 
@@ -275,7 +296,7 @@ In all other cases, run `/plan`. The plan folder is the artifact a founder hands
 
 ## The Bottom Line
 
-**A plan is the founder's understanding of the work, made executable and self-disciplined. If it's vague, the engine will be vague. If it's honest, the engine will be honest.**
+**A plan is the {OWNER}'s understanding of the work, made executable and self-disciplined. If it's vague, the engine will be vague. If it's honest, the engine will be honest.**
 Every `mandatory` criterion must have a path from a task to a phase file to evidence to verification. If that path doesn't exist in the plan folder, it doesn't exist anywhere — and the gate will catch it, but only after wasted waves. The plan's job is to catch it *first*.
 
 The plan folder is also the executor's *teacher*. The phase files are the lessons, `tracking.md` is the homework, and `/loop`'s reviewer subagent is the grader. When the discipline is encoded into the shape, the agent doesn't need willpower to follow it — the shape enforces it.

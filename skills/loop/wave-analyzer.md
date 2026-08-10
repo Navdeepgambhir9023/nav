@@ -8,7 +8,7 @@ The wave-analyzer reads the task DAG from the plan. The plan location depends on
 
 1. **Schema 2 (current).** The plan is a folder at `.loop/goals/<id>/plan/`. The DAG lives in the frontmatter of `00-overview.md`. The `tasks[].phase_file` field tells executors where to find their TDD steps. This is what `/plan` writes today.
 
-2. **Schema 1 (legacy).** The plan is a single file at `.loop/goals/<id>/plan.md` with the same frontmatter fields (minus `phase_file`). The wave-analyzer reads it as a degenerate single-phase plan and emits a `PLAN_LEGACY_FORMAT_DETECTED` journal event. No halt — the goal continues, but the founder is expected to run `skills/plan/migrate-single-file-plan.sh <id>` to upgrade.
+2. **Schema 1 (legacy).** The plan is a single file at `.loop/goals/<id>/plan.md` with the same frontmatter fields (minus `phase_file`). The wave-analyzer reads it as a degenerate single-phase plan and emits a `PLAN_LEGACY_FORMAT_DETECTED` journal event. No halt — the goal continues, but the {OWNER} is expected to run `skills/plan/migrate-single-file-plan.sh <id>` to upgrade.
 
 Both shapes produce the same `tasks[]` array the algorithm below consumes. The algorithm itself does not care which shape it came from; only the read path differs. `/loop`'s plan-load step (step 3) handles the read.
 
@@ -136,7 +136,7 @@ fix: planner must remove one of the produces/consumes edges or merge the tasks.
 
 ### Same worktree, different tasks
 
-Two tasks with disjoint `scope_paths` can run in the *same* worktree as long as their commits don't interleave. By default, parallel tasks run in **separate worktrees** (I11). The founder can opt into shared-worktree parallel only by setting `execution.shared_worktree: true` on the goal — and even then, the analyzer still requires disjoint scope.
+Two tasks with disjoint `scope_paths` can run in the *same* worktree as long as their commits don't interleave. By default, parallel tasks run in **separate worktrees** (I11). The {OWNER} can opt into shared-worktree parallel only by setting `execution.shared_worktree: true` on the goal — and even then, the analyzer still requires disjoint scope.
 
 ### Discoveries that change the wave plan
 
@@ -144,7 +144,7 @@ When an executor returns `discoveries: [...]`, the wave plan may need adjustment
 
 ### `BLOCKED` mid-wave
 
-If one task in a wave returns `BLOCKED:<class>`, the wave halts. Other tasks in the wave complete (or are aborted, depending on the class). The wave does not advance until the BLOCKED is resolved by the founder.
+If one task in a wave returns `BLOCKED:<class>`, the wave halts. Other tasks in the wave complete (or are aborted, depending on the class). The wave does not advance until the BLOCKED is resolved by the {OWNER}.
 
 ## When to Skip Wave Analysis
 
@@ -158,7 +158,7 @@ In that case, `/loop` dispatches one task at a time, in plan order, with the sta
 
 ## Diagnostic Output
 
-For debugging or for a founder who wants to see the wave plan before execution, write `state.json.waves[]`:
+For debugging or for a {OWNER} who wants to see the wave plan before execution, write `state.json.waves[]`:
 
 ```json
 {

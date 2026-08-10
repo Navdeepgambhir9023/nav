@@ -50,7 +50,25 @@ what guarantees the agent can't quietly mark it done anyway.
 
 ## Quickstart — your first loop on a new project
 
-These three steps turn a fresh repo into a Nav-driven project.
+These steps turn a fresh repo into a Nav-driven project.
+
+### 0. Bootstrap the runtime
+
+```bash
+bin/nav-init                      # creates .loop/, defaults to the founder profile
+bin/nav-init --profile engineer   # or pick one up front
+```
+
+This creates the `.loop/` tree every skill reads — the goal registry, the
+memory ledgers, the active-goal pointer. Safe to re-run; it never
+overwrites anything you own.
+
+**Profiles** decide what Nav calls you. `founder` is the default;
+`engineer`, `pm`, `tech-lead` and `researcher` are also available, and
+`/nav:goal` asks you once on your first goal if you haven't chosen. It
+changes vocabulary and nothing else — every gate, threshold, default and
+question is identical across profiles. An engineer gets exactly the same
+engine as a founder. Change it any time in `.loop/config.json`.
 
 ### 1. Initialize the Knowledge Base
 

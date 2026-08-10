@@ -16,6 +16,17 @@ tags: [memory, harvest, static-analysis]
 entrypoints: [debt_harvest]
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 # /debt — Detect Antipatterns Into the Ledger
 
 `/debt` finds real, undeclared antipatterns via static analysis and
@@ -67,12 +78,12 @@ actual project needing it (Ladder rung 1 — YAGNI).
 ### 1. Detect Repo Root and Stack
 1. **Walk up** from cwd looking for `.git/` directory; set `REPO_ROOT`.
 2. **Check for TS/JS** — does `package.json` or `tsconfig.json` exist anywhere under `REPO_ROOT` (excluding `node_modules`)? If yes, TS/JS analysis runs. If the repo has no TS/JS at all, report "no supported language detected" and stop — do not fall back to scanning for anything else.
-3. **Note other languages present** (Python, Go, Rust files, etc.) but do not attempt to analyze them — report them under "not yet supported" in the final output so the founder knows the gap exists.
+3. **Note other languages present** (Python, Go, Rust files, etc.) but do not attempt to analyze them — report them under "not yet supported" in the final output so the {OWNER} knows the gap exists.
 
 ### 2. Run the Analyzer (TypeScript/JavaScript)
 4. **Choose scope:**
    - **From `/loop` step 24a-pre (post-goal-CLOSE):** run `npx fallow audit --gate all --format json --quiet --base <goal-base-sha>`, where `<goal-base-sha>` is the commit the goal branched from (recorded in `state.json` at goal start). **The `--base` flag is required** — `fallow audit` defaults to comparing against `master`/`main`, which is wrong whenever the goal wasn't branched from there, or when there is no meaningful diff yet (verified: without `--base` on a single-commit repo, `changed_files_count` came back `0` even with real dead code present).
-   - **Standalone founder invocation:** run `npx fallow --format json` (full pipeline) for a whole-repo view. This has a different top-level JSON shape than `audit` — see step 7.
+   - **Standalone {OWNER} invocation:** run `npx fallow --format json` (full pipeline) for a whole-repo view. This has a different top-level JSON shape than `audit` — see step 7.
 5. **Handle exit codes** — `0` = clean, `1` = findings present (expected, not an error), `2` = real tool error (report it, do not silently continue as if clean).
 6. **If `fallow` is not installed and `npx` cannot fetch it** (offline, registry blocked) — report the failure explicitly. Do not proceed with a partial or fabricated result.
 
@@ -179,20 +190,20 @@ After running:
 
 ## Red Flags — STOP
 
-- About to run `fallow fix` (or any auto-fix) — that's a founder decision via a new `/goal`, not this skill's job.
+- About to run `fallow fix` (or any auto-fix) — that's a {OWNER} decision via a new `/goal`, not this skill's job.
 - About to delete an entry from `debt.nav` because it looks stale — resolve via a new goal, not retroactive deletion.
 - About to approximate a finding for an unsupported language because "it's probably similar" — report the gap instead.
-- About to modify `.fallowrc.json` or any project config to suppress findings — that's the founder's call, not this skill's.
+- About to modify `.fallowrc.json` or any project config to suppress findings — that's the {OWNER}'s call, not this skill's.
 
 ## Relationship to Other Skills
 
 | Skill | When it runs | Relationship |
 |---|---|---|
-| `/debt` | Founder invokes, or `/loop` step 24a-pre dispatches | Runs static analysis; appends findings to `debt.nav` |
+| `/debt` | {OWNER} invokes, or `/loop` step 24a-pre dispatches | Runs static analysis; appends findings to `debt.nav` |
 | `meta-review` | `/loop` step 24a | Reads `mistakes.nav` (what broke) — orthogonal to debt |
 | `/loop` step 24a-pre | Before META-REVIEW at every goal CLOSE | Dispatches `/debt` scoped to the goal's changes |
 | `/loop` step 24b (KB UPDATE) | After META-REVIEW | Updates `kb/principles.md` if the goal introduced a new principle pattern |
-| `/goal` | Founder-initiated, separately | The only place a `debt.nav` entry actually gets resolved — `/debt` never fixes anything itself |
+| `/goal` | {OWNER}-initiated, separately | The only place a `debt.nav` entry actually gets resolved — `/debt` never fixes anything itself |
 
 ## The Bottom Line
 
@@ -200,6 +211,6 @@ After running:
 undercounted. `/debt` finds what's actually there.**
 
 The skill that silently "fixes" what it finds is the skill that breaks
-the contract. Detect, dedup, append, report. The founder decides what
+the contract. Detect, dedup, append, report. The {OWNER} decides what
 to do with each finding — usually by opening a `/goal` to resolve it —
 not this skill.

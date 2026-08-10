@@ -5,7 +5,7 @@ description: >
   flags, and blockers over every goal in `.loop/registry.json`, not
   just the active one. Use when the user says "/portfolio", "how are
   we doing across goals", "what's blocked", "what should I prioritize
-  next". This is the Manager lens (`.loop/lenses/manager.md`) — it
+  next". This is the Manager lens (`skills/portfolio/manager.md`) — it
   never gates or modifies anything.
 version: 1
 tags: [registry, reporting, portfolio]
@@ -16,7 +16,7 @@ entrypoints: [portfolio_report]
 
 Standalone, on-demand report. Does not run as part of `/goal`,
 `/plan`, `/loop`, or `/verify`, and does not gate or block any of
-them. Read `.loop/lenses/manager.md` for the lens definition this
+them. Read `skills/portfolio/manager.md` for the lens definition this
 skill implements.
 
 <HARD-GATE>

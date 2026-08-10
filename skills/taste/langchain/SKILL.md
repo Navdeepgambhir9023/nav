@@ -17,6 +17,17 @@ metadata:
 allowed-tools: Read Grep
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 # Taste — LangChain
 
 Runtime guardrail for the LangChain ecosystem. This skill
@@ -162,4 +173,4 @@ The pack is the source of truth:
 `kb/architecture-packs/langchain.md`. If a rule conflicts
 with the pack, the pack wins and this skill should be
 patched. If the situation is genuinely novel, escalate to
-the founder rather than overriding the soft-warn silently.
+the {OWNER} rather than overriding the soft-warn silently.

@@ -16,6 +16,17 @@ metadata:
 allowed-tools: Read Grep
 ---
 
+## `{OWNER}` — who Nav is addressing
+
+Wherever this skill says `{OWNER}`, substitute the `label` field from
+`.loop/config.json`. Default: **founder**. Capitalize it when it begins a
+sentence or heading, and never emit the literal string `{OWNER}` to the user.
+
+This is vocabulary only. No gate, threshold, default, or question differs
+between profiles — an engineer and a founder get exactly the same engine.
+If `.loop/config.json` is missing or unreadable, use "founder" and continue;
+never halt on it.
+
 # Taste — Python
 
 Runtime guardrail for Python. This skill does NOT design —
@@ -221,5 +232,5 @@ This skill does NOT police:
 The pack is the source of truth:
 `kb/architecture-packs/python.md`. If a rule conflicts with
 the pack, the pack wins and this skill should be patched.
-If the situation is genuinely novel, escalate to the founder
+If the situation is genuinely novel, escalate to the {OWNER}
 rather than overriding the soft-warn silently.
