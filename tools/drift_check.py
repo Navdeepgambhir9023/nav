@@ -4,16 +4,21 @@ Planning-boundary drift check (spec Section 1.3, AC-11).
 Pure function of file contents and mtimes — no LLM, no network.
 
 Public API:
-  check_spec_contract(goal_dir, contract_path, project_dir) -> (bool, drift|None)
+  check_spec_contract(goal_dir, contract_path, project_dir, phase) -> (bool, drift|None)
   check_plan_contract(plan_overview_path, contract_path) -> (bool, drift|None)
   check_phase_file_task(plan_dir) -> (bool, drift|None)
 
 CLI:
-  python3 tools/drift_check.py <goal_dir>
+  python3 tools/drift_check.py [--phase=plan|verify] <goal_dir>
     Exit 0 — all checks passed
     Exit 1 — a check raised (tool bug); no drift was detected
     Exit 2 — drift detected (takes precedence over exit 1)
     Exit 64 — usage error
+  PASS/FAIL lines and the summary go to stdout; ERROR lines go to stderr.
+
+Evidence is only existence-checked at `--phase=verify`: at plan time none
+exists yet, so checking then made every contract declaring evidence — which
+skills/goal/SKILL.md requires — unsatisfiable exactly when /plan runs this.
 
 Path resolution rules (consolidated, applies to all three checks):
   - Absolute paths are taken as-is.
@@ -43,8 +48,10 @@ if __name__ == "__main__":
 from tools._drift_helpers import (
     accept_nouns,
     command_executable,
+    evidence_paths,
     load_contract,
     mandatory_criteria,
+    parse_cli_args,
     parse_frontmatter,
     phase_step_text,
     project_root,
@@ -60,23 +67,22 @@ def check_spec_contract(
     goal_dir: Path,
     contract_path: Path,
     project_dir: Path,
+    phase: str = "plan",
 ) -> tuple[bool, Optional[dict]]:
     contract = load_contract(contract_path)
     for c in mandatory_criteria(contract):
         cid = c.get("id", "<unknown>")
 
-        ev = c.get("evidence_required")
-        if ev:
-            ev_paths = ev if isinstance(ev, list) else [ev]
-            for raw in ev_paths:
+        if phase == "verify":
+            for raw in evidence_paths(c):
                 if not resolve_path(raw, goal_dir, project_dir).exists():
                     return False, {
                         "check": "spec_contract",
                         "criterion_id": cid,
                         "file": str(raw),
                         "description": (
-                            f"mandatory criterion {cid} references missing "
-                            f"evidence file: {raw}"
+                            f"mandatory criterion {cid} declares evidence that "
+                            f"does not exist: {raw}"
                         ),
                     }
 
@@ -218,7 +224,7 @@ def _safe(fn):
         }
 
 
-def _run_all(goal_dir: Path) -> list[tuple[str, bool, Optional[dict]]]:
+def _run_all(goal_dir: Path, phase: str) -> list[tuple[str, bool, Optional[dict]]]:
     contract = goal_dir / "contract.json"
     proj = project_root(goal_dir)
     overview = goal_dir / "plan" / "00-overview.md"
@@ -226,7 +232,7 @@ def _run_all(goal_dir: Path) -> list[tuple[str, bool, Optional[dict]]]:
     results: list[tuple[str, bool, Optional[dict]]] = []
     results.append((
         "spec_contract",
-        *_safe(lambda: check_spec_contract(goal_dir, contract, proj)),
+        *_safe(lambda: check_spec_contract(goal_dir, contract, proj, phase)),
     ))
     if overview.exists():
         results.append((
@@ -244,15 +250,16 @@ def _run_all(goal_dir: Path) -> list[tuple[str, bool, Optional[dict]]]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2:
-        print("usage: drift_check.py <goal_dir>", file=sys.stderr)
+    raw_dir, phase = parse_cli_args(argv)
+    if raw_dir is None:
+        print("usage: drift_check.py [--phase=plan|verify] <goal_dir>", file=sys.stderr)
         return 64
-    goal_dir = Path(argv[1]).resolve()
+    goal_dir = Path(raw_dir).resolve()
     if not goal_dir.is_dir():
         print(f"error: {goal_dir} is not a directory", file=sys.stderr)
         return 64
 
-    results = _run_all(goal_dir)
+    results = _run_all(goal_dir, phase)
     errors = 0
     drifts = 0
     for name, passed, drift in results:

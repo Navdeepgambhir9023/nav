@@ -1,6 +1,8 @@
 # Phase N: <Phase Name>
 
 > **For agentic workers:** Read this file top-to-bottom. Steps are in order — do not reorder. After each step, flip the matching `- [ ]` to `- [x]` in [tracking.md](./tracking.md) and commit. The phase file is the static spec; `tracking.md` is the live ledger.
+>
+> **Drift check:** `drift_check.py` reads each `- [ ]` step line **and its indented sub-bullets**, so an identifier may live in either — but prose outside a step block does not count. Every identifier backticked in a task's `acceptance` must appear somewhere in that step text.
 
 ## Task N.M: <Task Title>
 

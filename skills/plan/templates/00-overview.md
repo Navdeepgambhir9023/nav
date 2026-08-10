@@ -20,7 +20,9 @@ tasks:
     depends_on: []
     parallelizable: true
     acceptance: |
-      <One short paragraph: what success looks like, what evidence shows it.>
+      <One short paragraph: what success looks like, what evidence shows it.
+      Backtick every identifier — the drift check requires each one to appear
+      in the phase file's step lines or their indented sub-bullets.>
     approach: |
       <One short paragraph for the executor: which pattern, which files to
       read first, what NOT to touch.>

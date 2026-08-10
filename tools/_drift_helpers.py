@@ -20,19 +20,17 @@ except ImportError:  # pragma: no cover
 _FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
 _STEP_LINE_RE = re.compile(r"^\s*-\s*\[[ xX]\]\s*(.+?)\s*$", re.MULTILINE)
 
-# Filler words excluded from accept-noun extraction.
-_FILLER = frozenset({
-    "the", "and", "for", "with", "from", "into", "this", "that", "are", "was",
-    "were", "been", "have", "has", "had", "not", "all", "any", "but", "yet",
-    "its", "their", "they", "them", "you", "your", "our", "his", "her", "she",
-    "does", "should", "must", "will", "can", "may", "shall", "than", "then",
-    "when", "where", "while", "what", "which", "who", "whom", "whose", "also",
-    "such", "only", "very", "just", "more", "most", "less", "least", "use",
-    "used", "uses", "via", "per", "each", "every", "across", "between",
-    "ensure", "ensures", "make", "makes", "made", "keep", "keeps", "kept",
-    "if", "else", "as", "is", "be", "by", "at", "on", "in", "of", "to", "an",
-    "a",
-})
+# A capitalized word is an identifier only if it carries a SECOND structural
+# signal beyond its leading capital: another capital, a digit, or _ . / -.
+# `Tests`, `Docs`, `True` are sentence-initial English and indistinguishable
+# from a proper noun by capitalization alone; `DoneMessage`, `BUFFER_WINDOW_MS`
+# and `AC-11` are not. This replaces a filler-word denylist that could only ever
+# enumerate a fraction of English.
+_IDENT_SIGNAL_RE = re.compile(r"[A-Z0-9_./-]")
+
+_ARTIFACT_SUFFIXES = (
+    ".md", ".txt", ".json", ".log", ".csv", ".xml", ".html", ".yaml", ".yml",
+)
 
 
 def split_frontmatter(text: str) -> tuple[str, str]:
@@ -66,7 +64,7 @@ def accept_nouns(acceptance: str) -> list[str]:
             if v and len(v) >= 3:
                 candidates.append(v.strip())
     for w in re.findall(r"\b[A-Z][A-Za-z0-9_./-]{2,}\b", acceptance):
-        if w.lower() not in _FILLER:
+        if len(_IDENT_SIGNAL_RE.findall(w)) >= 2:
             candidates.append(w)
     seen, out = set(), []
     for c in candidates:
@@ -77,10 +75,79 @@ def accept_nouns(acceptance: str) -> list[str]:
 
 
 def phase_step_text(phase_path: Path) -> str:
+    """Each `- [ ]` step line PLUS its indented sub-bullet block.
+
+    skills/plan/templates/phase-file.md puts a short title on the step line and
+    all the substance in indented sub-bullets, so scanning step lines alone made
+    a plan written exactly to the shipped template fail the noun check.
+
+    A block ends at the first unindented non-blank line, so narrative prose,
+    headings and the `---` task rule stay out: an identifier mentioned only in a
+    phase file's background paragraph must still fail the check, since the point
+    is that some step commits to it.
+    """
     if not phase_path.exists():
         return ""
-    text = phase_path.read_text()
-    return "\n".join(m.group(1) for m in _STEP_LINE_RE.finditer(text))
+    out: list[str] = []
+    in_step = False
+    for line in phase_path.read_text().splitlines():
+        m = _STEP_LINE_RE.match(line)
+        if m:
+            in_step = True
+            out.append(m.group(1))
+        elif not in_step or not line.strip():
+            continue
+        elif line[:1].isspace():
+            out.append(line.strip())
+        else:
+            in_step = False
+    return "\n".join(out)
+
+
+def looks_like_path(raw: str) -> bool:
+    """Is this string path-shaped? Same guard drift_check applies to commands."""
+    s = raw.strip()
+    if not s or " " in s:
+        return False
+    return "/" in s or s.startswith(".") or s.endswith(_ARTIFACT_SUFFIXES)
+
+
+def evidence_paths(criterion: dict) -> list[str]:
+    """Filesystem artifacts a criterion declares.
+
+    `evidence_required` is PROSE per skills/goal/SKILL.md ("Unit test output
+    showing X"), so it is only treated as a path when unambiguously path-shaped
+    — that keeps legacy contracts that put a bare filename there working without
+    failing every contract that follows the documented schema.
+    `evidence_artifacts` is always paths.
+    """
+    out: list[str] = []
+    for field, needs_path_shape in (("evidence_artifacts", False),
+                                    ("evidence_required", True)):
+        val = criterion.get(field)
+        if not val:
+            continue
+        for raw in (val if isinstance(val, list) else [val]):
+            # A non-string here used to crash the check; skip it instead.
+            if isinstance(raw, str) and (not needs_path_shape or looks_like_path(raw)):
+                out.append(raw)
+    return out
+
+
+def parse_cli_args(argv: list[str]) -> tuple[Optional[str], str]:
+    """(goal_dir, phase); goal_dir is None on any usage error."""
+    phase = "plan"
+    positional: list[str] = []
+    for a in argv[1:]:
+        if a.startswith("--phase="):
+            phase = a.split("=", 1)[1]
+        elif a.startswith("-"):
+            return None, phase
+        else:
+            positional.append(a)
+    if len(positional) != 1 or phase not in ("plan", "verify"):
+        return None, phase
+    return positional[0], phase
 
 
 def project_root(goal_dir: Path) -> Path:

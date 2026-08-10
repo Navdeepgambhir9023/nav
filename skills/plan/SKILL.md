@@ -112,7 +112,7 @@ You MUST create a task for each of these items and complete them in order.
     - `consumes[]` — interface/artifact ids this task depends on (must exist before dispatch)
     - `depends_on[]` — explicit task-id dependencies (use sparingly; `consumes` is preferred because it's topological, not just ordered)
     - `parallelizable` — bool; default true if `scope_paths` is disjoint from siblings
-    - `acceptance` — one short paragraph: what success looks like, what evidence shows it
+    - `acceptance` — one short paragraph: what success looks like, what evidence shows it. **Backtick every identifier** you name here (`AdaptiveVAD`, `BUFFER_WINDOW_MS`); the drift check requires each one to appear in the matching phase file's step text (step lines and their indented sub-bullets). An unbackticked name is only treated as an identifier if it carries a second signal — another capital, a digit, or `_ . / -` — so plain sentence words like "Tests" or "Docs" are ignored, but a single-capital name like `Redis` needs its backticks.
     - `approach` — short paragraph for the executor: which pattern to use, what files to read first, what NOT to touch
     - `risk` — known failure modes, blockers, or external dependencies (e.g., "depends on PR #123 landing")
     - `covers_criteria[]` — which `contract.json` criteria this task contributes to
@@ -183,12 +183,18 @@ Run the checklist in `00-overview.md` now. Every box must be checkable. If any b
 ### 10b. Drift Check
 Run the planning-boundary drift check before handing off to `/loop`. A drift between the contract and the plan folder — or a scope-path edit the plan does not anticipate — must be caught here, not by `/loop`'s executor.
 
-1. **Run** `python3 tools/drift_check.py <goal_dir>` (where `<goal_dir>` is `.loop/goals/<id>`). Exit codes: `0` clean, `1` script error, `2` drift detected (stderr names the offending `file:line`).
+1. **Run** `python3 "${CLAUDE_PLUGIN_ROOT}/tools/drift_check.py" <goal_dir>`, where `<goal_dir>` is `.loop/goals/<id>` relative to *your project root*. `${CLAUDE_PLUGIN_ROOT}` is substituted by the plugin runtime; when working inside the Nav framework repo itself, use `python3 tools/drift_check.py <goal_dir>`. Exit codes: `0` clean, `1` check error (a bug in the tool — not drift), `2` drift detected, `64` usage error. `PASS`/`FAIL` lines and the summary go to **stdout**; `ERROR` lines go to **stderr**. A `FAIL` line names the `check`, `criterion=<id>` and `file=<path>` — there is no line number.
 2. **Exit 0** → proceed to "11. Hand Off".
-3. **Exit 2** → HALT. Surface the drift to the {OWNER} with the `file:line`, and propose `RECONTRACT` (return to `/goal`), plan amend (fix in place and re-run), or upstream rollback (revert the offending change and re-run). Do not hand off a drifting plan.
-4. **Exit 1** → fix the script error and re-run.
+3. **Exit 2** → HALT. Surface the drift to the {OWNER}, naming the `check`, the `criterion`/`task_id` and the `file`. Then choose one of four outcomes:
+   - **`RECONTRACT`** — return to `/goal`
+   - **plan amend** — fix in place and re-run
+   - **upstream rollback** — revert the offending change and re-run
+   - **tool defect** — the contract and the plan are both correct and the *check* is wrong. Do **not** contort a correct contract or plan to turn a red check green. Record `DRIFT_CHECK_TOOL_DEFECT` in `journal.nav` with the failing check, the offending field, and why the check is wrong; surface it to the {OWNER}; proceed to Hand Off **only** on explicit {OWNER} approval, journalled as `DRIFT_CHECK_OVERRIDE_APPROVED`.
+
+   Under the first three outcomes, do not hand off a drifting plan.
+4. **Exit 1 or 64** → the tool is broken or was called wrongly; fix the invocation or the script and re-run. Neither is drift, and neither is a reason to edit the plan.
 5. **Prototype skip** — if the contract's `execution_mode` is `prototype` AND the contract has ≤3 acceptance criteria AND the {OWNER} approved inline-execution at intake, the drift check may be skipped. Log the skip to `journal.nav` with reason `prototype_skip`.
-6. **Journal event** — append `DRIFT_CHECK_PASSED` or `DRIFT_CHECK_FAILED` to `<goal_dir>/journal.nav` (NDJSON: `{"ts": ..., "goal": "<id>", "event": ..., "detail": "<exit_code or skip_reason>"}`) before the handoff commit.
+6. **Journal event** — append `DRIFT_CHECK_PASSED`, `DRIFT_CHECK_FAILED`, or (per outcome 3) `DRIFT_CHECK_TOOL_DEFECT` / `DRIFT_CHECK_OVERRIDE_APPROVED` to `<goal_dir>/journal.nav` (NDJSON: `{"ts": ..., "goal": "<id>", "event": ..., "detail": "<exit_code or skip_reason>"}`) before the handoff commit.
 ### 11. Hand Off
 
 39. **Atomic commit** — the entire plan folder + state update in one commit. Commit message includes the goal id and the task count.

@@ -1,7 +1,7 @@
 {
   "name": "nav",
-  "description": "A Claude Code framework for provably-done work — /goal, /plan, /loop, /verify, with a Knowledge Base memory bank that travels with your repo.",
-  "version": "0.1.0",
+  "description": "A Claude Code framework for provably-done work \u2014 /goal, /plan, /loop, /verify, with a Knowledge Base memory bank that travels with your repo.",
+  "version": "0.1.1",
   "author": {
     "name": "Navdeep Singh"
   },

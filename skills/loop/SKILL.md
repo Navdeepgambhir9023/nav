@@ -95,7 +95,7 @@ You MUST create a task for each of these items and complete them in order. On ev
    - Enumerate tasks with their `status`, `scope_paths`, `produces`, `consumes`, `depends_on` (and `phase_file` if schema 2).
 4. **Load state.json** — read `state.json`; resume from `stage` + `active_task` + last wave cursor; check `state.plan.schema_version` (1 or 2) to confirm the read path matched
 5. **Check budgets** — compute remaining `tokens`, `loops`, `retries_per_task`; if any exhausted, jump to step 8 with verdict `ESCALATED` (recovery path: *budget exhausted or underwater* — surface score + value/effort, let the {OWNER} raise budget, rescope, or stop; never auto-complete)
-6. **Re-run drift check** — at every restart, run `python3 tools/drift_check.py <goal_dir>`. On exit 0, proceed. On exit 2, write `state.blocked{class:DRIFT,reason}`, halt, and notify the {OWNER}. Append `DRIFT_CHECK_RERUN_PASSED` (exit 0) or `DRIFT_CHECK_RERUN_FAILED` (exit 2) to `journal.nav`.
+6. **Re-run drift check** — at every restart, run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/drift_check.py" <goal_dir>` (inside the Nav framework repo itself, `python3 tools/drift_check.py <goal_dir>`). On exit 0, proceed. On exit 2, write `state.blocked{class:DRIFT,reason}`, halt, and notify the {OWNER}. Exit 1 (check error) or 64 (usage error) is a tool problem, not drift: do **not** block the goal — journal it and proceed. Append `DRIFT_CHECK_RERUN_PASSED` (exit 0) or `DRIFT_CHECK_RERUN_FAILED` (exit 2) to `journal.nav`.
 7. **Check interrupt signal** — read `state.control` (PAUSE/REDIRECT/CANCEL); honor at the next safe point
 
 ### 2. Analyze Waves

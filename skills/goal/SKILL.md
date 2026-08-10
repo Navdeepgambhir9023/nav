@@ -109,7 +109,7 @@ You MUST create a task for each of these items and complete them in order:
 
 ### 7. Contract
 17. **Write `contract.md`** to `.loop/goals/<goal-id>/` with frontmatter + every section in the contract schema under "Writing the contract" below (including `business_outcome`, weighted criteria with `mandatory` flags, `verification_commands[]`, `confidence_threshold`, `budgets`, `completion_mode`). If `research.md` exists, its summary informs `business_outcome` and `assumptions[]`.
-18. **Write the sidecar `contract.json`** — same goal, machine-readable. Must contain every criterion's `verification_method` and `evidence_required` so the verifier can read it without parsing markdown
+18. **Write the sidecar `contract.json`** — same goal, machine-readable. Must contain every criterion's `verification_method` and `evidence_required` (prose, not a path — see "Evidence fields" below) so the verifier can read it without parsing markdown
 19. **Commit the contract files** — atomic commit; status moves to `PROPOSED` (registry) → `ACTIVE` (registry) only on human approval
 20. **Self-review** — placeholders, contradictions, ambiguity, scope; fix inline (mirror brainstorming's self-review loop)
 21. **User reviews the contract** — ask user to read `.loop/goals/<goal-id>/contract.md` and approve, revise, or reject
@@ -260,7 +260,7 @@ in_scope / out_of_scope
 assumptions[] / constraints[]
 acceptance_criteria[]:
    id · statement · verification_method{command|review|human}
-   · evidence_required · weight · mandatory
+   · evidence_required · evidence_artifacts[]? · weight · mandatory
 verification_commands[]
 budgets: { tokens, loops, retries_per_task }
 confidence_threshold
@@ -270,13 +270,15 @@ open_questions[]        # empty ⇒ can move to ACTIVE
 
 The `contract.json` sidecar is the same data in machine form, validated by `/loop` and `/verify` before each stage. Keep them in lockstep — every change to one is a RECONTRACT (`version++`).
 
+**Evidence fields.** `evidence_required` is **prose** — what evidence would prove this criterion ("unit test output showing the buffer drains within 200ms"). It is never a filesystem path, and nothing existence-checks it. `evidence_artifacts[]` is **optional** and holds the paths that evidence will land at (`evidence/tests/drain.txt`). Paths resolve the same way as everywhere else in the contract: `kb/…` against the project root, everything else against the goal dir. They are existence-checked only at verify time (`drift_check.py --phase=verify`), never at plan time — at plan time no evidence exists yet. Declare `evidence_artifacts[]` only when you know where the evidence will land; leaving it out is normal and costs nothing.
+
 **Self-review checklist (before asking the user):**
 
 1. **Placeholder scan** — any "TBD", "TODO", vague phrases? Fix inline.
 2. **Internal consistency** — do `execution_mode` and `completion_mode` agree? Do the criteria cover the scope?
 3. **Scope check** — is this one goal, or several? (If several, return to Clarify and decompose.)
 4. **Ambiguity check** — could any criterion mean two different things? Pick one and make it explicit.
-5. **Verifiability check** — every mandatory criterion has a `verification_method` and an `evidence_required`? If not, this contract cannot reach ACTIVE.
+5. **Verifiability check** — every mandatory criterion has a `verification_method` and an `evidence_required`? If not, this contract cannot reach ACTIVE. `evidence_required` is prose describing the evidence, not a path — see "Evidence fields" above.
 
 **Registering:**
 

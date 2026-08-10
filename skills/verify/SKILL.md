@@ -74,6 +74,7 @@ You MUST create a task for each of these items and complete them in order:
 2. **Read `contract.json`** — this is the source of truth for the verifier; do not rely on the markdown alone
 3. **Read `contract.md`** — for context on intent, business outcome, and declared `completion_mode`
 4. **Inventory existing evidence** — list files under `.loop/goals/<id>/evidence/{tests,reviews,}/` and check each evidence_ref against its target (re-run if stale)
+4b. **Check declared evidence artifacts** — run `python3 "${CLAUDE_PLUGIN_ROOT}/tools/drift_check.py" --phase=verify <goal_dir>` (read-only, so it does not violate the hard gate above). Exit 2 here means a mandatory criterion declares an `evidence_artifacts[]` path that does not exist: mark those criteria `UNVERIFIED` and carry that into adjudication. Exit 1 or 64 is a tool problem, not a verdict — note it and continue. Criteria that declare no `evidence_artifacts[]` are unaffected; `evidence_required` is prose and is judged by the verifier subagent, not by this check.
 
 ### 2. Run Mechanical Checks
 5. **Execute every `verification_commands[]` entry** — each one in full, captured to `.loop/goals/<id>/evidence/tests/<command-slug>.txt` with exit code and tail of output
