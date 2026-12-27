@@ -9,7 +9,7 @@
     {
       "name": "nav",
       "source": "./",
-      "description": "Nav framework: /goal, /plan, /loop, /verify, /kb-init, /debt, /meta-review, plus a self-hosted React docs app and engine smoke drivers.",
+      "description": "Nav framework: /goal, /plan, /loop, /verify, /kb-init, /debt, /portfolio and /meta-review, plus a Stop hook that checks an open goal before the agent can finish.",
       "homepage": "https://github.com/Navdeepgambhir9023/nav"
     }
   ]

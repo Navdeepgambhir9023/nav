@@ -1,7 +1,7 @@
 ---
 name: taste-python
 description: Runtime guardrail for Python edits. Loaded when the file path matches `*.py`, `pyproject.toml`, `requirements*.txt`, or `**/tests/**/*.py`. Soft-warns on bare excepts, mutable defaults, async-loop re-entry, shell=True, and other classic Python footguns. The planning-time companion lives at `kb/architecture-packs/python.md`.
-license: Proprietary
+license: Apache-2.0
 compatibility: claude-code (primary), agentskills.io-compliant harnesses (e.g. codex). Grep-based; no Python runtime required.
 metadata:
   version: 1

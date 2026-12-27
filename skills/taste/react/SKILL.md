@@ -1,7 +1,7 @@
 ---
 name: taste-react
 description: Runtime guardrail for React code (Next.js App Router, Remix, Vite-React). Load on *.tsx, *.jsx, components/, app/, pages/ edits. Soft-warns on god-components, useEffect-fetch anti-pattern, prop-drilling > 2 levels, repeated inline style={{}}, and direct localStorage access in render. Mirrors the planning-time rules in kb/architecture-packs/react.md so the PreToolUse hook and the plan-phase taste the same boundaries.
-license: Proprietary
+license: Apache-2.0
 compatibility: claude-code (primary), agentskills.io-compliant harnesses. Requires grep, awk.
 metadata:
   version: 1

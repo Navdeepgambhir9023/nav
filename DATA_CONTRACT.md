@@ -41,18 +41,16 @@ fresh `/plugin install nav@nav`) and the agent's allowed read paths.
   is User. `.loop/backlog.json` is Engine-internal (dev-process state).
 - **`.claude/`** split. `.claude/hooks/pretool-memory-check.sh`,
   `.claude/hooks/stop-gate.sh` and `.claude/settings.json` ship as System
-  (wiring the agent requires). The Stop gate is inert unless its
-  `settings.json` registration travels with it, so the two must ship or
-  not ship together.
+  (wiring the agent requires). `hooks/hooks.json` registers the Stop gate
+  for everyone who installs the plugin. `settings.json` registers it only
+  for sessions inside this repo.
   `.claude/settings.local.json`, `.claude/research/`, `.claude/visual/`,
   and `.claude/worktrees/` are Engine-internal / dev-only.
 - **Docs.** `docs/nd/` is Engine-internal (dev-process notes, plans,
   briefs, reviews). `docs/plans/format.md` and other `docs/plans/**`
   templates are Engine-internal (shared scaffolding for the dev
   planner, not for end users). `docs/architecture/` is Engine-internal.
-- **`apps/web/`** ships as System (the self-hosted React docs app is
-  declared in `.claude-plugin/marketplace.json` as part of the plugin).
-  `node_modules/` and `dist/` are build output, never shipped.
+- **`apps/web/`** is Engine-internal (a local docs app, not in the repo).
 - **`tools/`** split. `tools/drift_check.py` and `tools/_drift_helpers.py`
   ship (System — planning-boundary enforcement runs in installed
   installs). `tools/test_*` and `tools/loop-smoke-*.sh` are
@@ -91,6 +89,8 @@ Files that ship in every install. Read-only at runtime.
 - `.claude/hooks/pretool-memory-check.sh`   (soft warn before writes)
 - `.claude/hooks/stop-gate.sh`              (blocks session end while the
   active goal is unverified — the enforcement behind I3/I7)
+- `hooks/hooks.json`                         (registers the Stop gate for
+  installed plugins)
 - `.claude/settings.json`
 
 ## CLI entrypoints
@@ -104,10 +104,6 @@ Files that ship in every install. Read-only at runtime.
 - `tools/_drift_helpers.py`
 - `tools/__init__.py`            (package marker; ships with the
   planning-boundary tooling)
-
-## Self-hosted docs app (declared by marketplace.json)
-- `apps/web/**`  (excluding `node_modules/` and `dist/`, which are
-  build output and not shipped)
 
 ## Root docs
 - `README.md`                   (tells a user what Nav is and how to start)

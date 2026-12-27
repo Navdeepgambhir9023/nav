@@ -1,7 +1,7 @@
 ---
 name: verify
 description: Use when about to claim a goal complete, before CLOSE, or when independently re-checking whether a contract is satisfied. Runs the verifier subagent against contract.json, judges each criterion against its declared verification method and confidence threshold, and blocks closure if mandatory criteria are unmet or unverified.
-license: Proprietary
+license: Apache-2.0
 compatibility: claude-code (primary), agentskills.io-compliant harnesses (e.g. codex). Requires git, jq, python3.
 metadata:
   version: 1
@@ -181,7 +181,7 @@ Never lower the threshold at verify time to make a result pass. The threshold wa
 
 ## Relationship to `/loop`
 
-The **harness** — not `/loop` — runs `.claude/hooks/stop-gate.sh` on every session end, registered under `hooks.Stop` in `.claude/settings.json`. The hook reads the active goal's `state.json` and refuses the stop (exit 2) when `gates.verify != COMPLETE`, when a `COMPLETE` verdict has no `evidence/verification.md`, or when source has been edited since that report was written. It allows the stop for `CLOSED`, `CANCELLED` and `blocked` goals, and for projects with no active goal.
+The **harness** — not `/loop` — runs `.claude/hooks/stop-gate.sh` on every session end, registered under `hooks.Stop` in the plugin's `hooks/hooks.json` (and in `.claude/settings.json` for work on Nav itself). The hook reads the active goal's `state.json` and refuses the stop (exit 2) when `gates.verify != COMPLETE`, when a `COMPLETE` verdict has no `evidence/verification.md`, or when source has been edited since that report was written. It allows the stop for `CLOSED`, `CANCELLED`, `blocked` and paused goals, for goals where no work has started yet, and for projects with no active goal.
 
 That the hook lives outside the skill is the entire point: an agent can talk itself out of a paragraph, but it cannot talk itself out of a non-zero exit code. This is what makes "the agent claimed done but it wasn't" structurally hard rather than merely discouraged.
 

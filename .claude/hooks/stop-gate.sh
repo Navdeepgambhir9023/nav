@@ -91,6 +91,11 @@ if not os.path.isdir(goal_dir):
 
 state_path = os.path.join(goal_dir, "state.json")
 if not os.path.isfile(state_path):
+    # /goal has written the contract but nothing is planned or built yet, so
+    # there is no "done" to check. The agent may stop and talk to the human.
+    started = ("plan", "plan.md", "journal.nav", "evidence")
+    if not any(os.path.exists(os.path.join(goal_dir, name)) for name in started):
+        allow()
     block(
         f"Goal '{goal_id}' is active but has no state.json.\n"
         "The engine cannot prove anything about this goal. Run /nav:loop to\n"
@@ -111,6 +116,14 @@ if stage in ("CLOSED", "CANCELLED"):
 
 # BLOCKED / ESCALATED need a human decision — stopping is the right move.
 if state.get("blocked"):
+    allow()
+
+# Planned but not started: nothing has been built, so nothing to verify.
+if stage in ("PLAN", "PLAN_COMPLETE"):
+    allow()
+
+# A recorded pause (see skills/loop/SKILL.md, "Check interrupt signal").
+if str(state.get("control") or "").upper() == "PAUSE":
     allow()
 
 verify_gate = ((state.get("gates") or {}).get("verify") or "").upper()

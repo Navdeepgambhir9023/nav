@@ -1,7 +1,7 @@
 ---
 name: taste-nextjs
 description: Runtime guardrail for Next.js edits. Loaded when the file path matches `next.config.*`, `**/app/**`, `**/pages/**`, `middleware.ts`, `**/route.ts`, or `**/route.js`. Soft-warns on App Router boundary violations, RSC serialization holes, mixed caching configs, and unsafe HTML. The planning-time companion lives at `kb/architecture-packs/nextjs.md`.
-license: Proprietary
+license: Apache-2.0
 compatibility: claude-code (primary), agentskills.io-compliant harnesses (e.g. codex). Grep-based; no Node runtime required.
 metadata:
   version: 1

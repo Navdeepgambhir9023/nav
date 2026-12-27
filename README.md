@@ -54,9 +54,11 @@ These steps turn a fresh repo into a Nav-driven project.
 
 ### 0. Bootstrap the runtime
 
+Ask Claude Code to run one of these. The plugin adds the command for Claude, so there is no path to set up:
+
 ```bash
-bin/nav-init                      # creates .loop/, defaults to the founder profile
-bin/nav-init --profile engineer   # or pick one up front
+nav-init                      # creates .loop/, defaults to the founder profile
+nav-init --profile engineer   # or pick one up front
 ```
 
 This creates the `.loop/` tree every skill reads — the goal registry, the
@@ -157,19 +159,19 @@ nav/
 │   ├── portfolio/          # cross-goal priority/risk/blocker report (Manager lens)
 │   ├── meta-review/        # framework memory: mistakes, patterns, rules derived from runs
 │   └── use-nav/            # onboarding — read first if starting a new conversation
-├── apps/web/               # React app rendering the framework's flowcharts, walkthroughs, prompts
-├── tools/                  # smoke drivers (multi-task parallel wave test + journal fixture)
-├── scripts/                # engine e2e helpers (loop_smoke.py walks ACTIVE → COMPLETE)
+├── hooks/                  # registers the Stop hook when you install the plugin
+├── .claude/hooks/          # the hook scripts, including stop-gate.sh
+├── bin/                    # nav-init, nav-doctor and nav-update
+├── tools/                  # drift_check.py: does the plan still match the contract?
 ├── CLAUDE.md               # agent entry-point (KB reference + project rules)
-├── FRAMEWORK_SPEC.md       # the formal spec: invariants, contract schema, gate semantics
+├── DATA_CONTRACT.md        # which files belong to Nav and which belong to you
 ├── ROADMAP.md              # where the framework is going
 ├── .claude-plugin/         # Claude Code marketplace manifests (plugin.json + marketplace.json)
 └── README.md               # you are here
 ```
 
 When you install the plugin in *your* project, the framework creates
-`.loop/` (runtime state, memory, registry, lens definitions) and a
-`.claude/` harness wiring the first time you run `/nav:goal`. It also
+`.loop/` (runtime state, memory, registry) in step 0 above. It also
 creates `kb/` — *your* project's own Knowledge Base — the first time
 you run `/nav:kb-init`; this repo (Nav's own source) does not ship a
 populated `kb/` itself.
@@ -199,7 +201,8 @@ reviewer/verifier judgment. The framework never auto-completes.
   `tracking.md` per step.
 - **The verify gate is structural.** `state.json.gates.verify` must
   read `COMPLETE` before a goal closes. Lowering the bar after the
-  fact is forbidden.
+  fact is forbidden. If the agent tries to finish with a goal still
+  open, a Stop hook sends it back once with the reason.
 - **Antipatterns are detected, not hoped away.** `/nav:debt` runs
   static analysis (fallow for TS/JS) at every goal close and tracks
   what it finds — dead code, duplication, complexity hotspots — in
@@ -213,13 +216,11 @@ reviewer/verifier judgment. The framework never auto-completes.
 
 ## Learn more
 
-- `FRAMEWORK_SPEC.md` — formal invariants, contract schema, gate semantics
+- `DATA_CONTRACT.md`: which files belong to Nav and which belong to you
 - `ROADMAP.md` — what's next
 - `CLAUDE.md` — agent entry-point (KB reference)
 - `kb/` — *your* project's Knowledge Base, created by `/nav:kb-init`
 - `skills/*/SKILL.md` — one file per skill, the procedural spec
-- `apps/web/` — the React app renders flowcharts, walkthroughs, and
-  the prompt catalog
 
 ## Status
 
@@ -230,3 +231,7 @@ its fixture, and the verify gate has returned all three verdicts
 goals — proving it can say no.
 
 Open issues and roadmap items live in `ROADMAP.md`.
+
+## License
+
+Apache 2.0. See `LICENSE`. Copyright 2026 Navdeep Singh Gambhir.

@@ -85,6 +85,7 @@ check_system_present() {
     ".claude/hooks/pretool-memory-check.sh"
     ".claude/hooks/stop-gate.sh"
     ".claude/settings.json"
+    "hooks/hooks.json"
     "tools/drift_check.py"
     "tools/_drift_helpers.py"
     "tools/__init__.py"

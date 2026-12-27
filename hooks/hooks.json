@@ -1,0 +1,16 @@
+{
+  "description": "Nav's verification gate: an open goal can't be left as done until /nav:verify agrees.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/.claude/hooks/stop-gate.sh\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

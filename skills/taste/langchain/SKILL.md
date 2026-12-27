@@ -1,7 +1,7 @@
 ---
 name: taste-langchain
 description: Runtime guardrail for LangChain edits. Loaded when the file path matches `**/chains/**`, `**/agents/**`, `**/tools/**`, or `**/prompts/**`. Soft-warns on legacy `*-Chain` classes, int-typed temperatures, unbounded agents, sync HTTP inside async chains, and inline prompt templates. The planning-time companion lives at `kb/architecture-packs/langchain.md`.
-license: Proprietary
+license: Apache-2.0
 compatibility: claude-code (primary), agentskills.io-compliant harnesses (e.g. codex). Grep-based; no LangChain runtime required.
 metadata:
   version: 1
